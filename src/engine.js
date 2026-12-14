@@ -1,5 +1,5 @@
-import {validateRecurring} from './recurring.js?v=d83c263fad5e';
-import {validateLegacyState, assertMonthOutsideLegacy} from './history.js?v=d83c263fad5e';
+import {validateRecurring} from './recurring.js?v=dc03a3e2473e';
+import {validateLegacyState, assertMonthOutsideLegacy} from './history.js?v=dc03a3e2473e';
 export const VERSION = 1;
 export const FEES = [
   ['electricUsage', '电用量费'], ['electricBase', '电基本费'],

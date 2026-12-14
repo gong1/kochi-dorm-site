@@ -1,5 +1,5 @@
-import {validateState,validateReading,validDate,dayNumber,today} from './engine.js?v=d83c263fad5e';
-import {confirmInterval,validateIntervalState,latestSettledCheckpoint,assertCheckpointReading} from './intervals.js?v=d83c263fad5e';
+import {validateState,validateReading,validDate,dayNumber,today} from './engine.js?v=dc03a3e2473e';
+import {confirmInterval,validateIntervalState,latestSettledCheckpoint,assertCheckpointReading} from './intervals.js?v=dc03a3e2473e';
 const uid=()=>crypto.randomUUID();
 const plusOne=date=>new Date((dayNumber(date)+1)*86400000).toISOString().slice(0,10);
 const stable=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a<b?-1:a>b?1:0)):item);

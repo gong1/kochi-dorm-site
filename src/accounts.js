@@ -1,8 +1,8 @@
-import {recurringCharges,recordFeePayment,feeToday} from './recurring.js?v=d83c263fad5e';
-import {monthBounds,today,validDate} from './engine.js?v=d83c263fad5e';
-import {recordPayment} from './model.js?v=d83c263fad5e';
-import {recordLegacyPayment} from './history.js?v=d83c263fad5e';
-import {recordIntervalPayment,validateIntervalState} from './intervals.js?v=d83c263fad5e';
+import {recurringCharges,oneTimeCharges,recordFeePayment,recordOneTimePayment,feeToday} from './recurring.js?v=dc03a3e2473e';
+import {monthBounds,today,validDate} from './engine.js?v=dc03a3e2473e';
+import {recordPayment} from './model.js?v=dc03a3e2473e';
+import {recordLegacyPayment} from './history.js?v=dc03a3e2473e';
+import {recordIntervalPayment,validateIntervalState} from './intervals.js?v=dc03a3e2473e';
 
 const fail=message=>{throw new Error(message);};
 const sumCents=(left,right)=>{
@@ -10,7 +10,7 @@ const sumCents=(left,right)=>{
   if(!Number.isSafeInteger(left)||left<0||!Number.isSafeInteger(right)||right<0||!Number.isSafeInteger(value))fail('个人账户金额无效或超出范围。');
   return value;
 };
-const sourceOrder={legacy:0,monthly:1,interval:2,recurring:3};
+const sourceOrder={legacy:0,monthly:1,interval:2,recurring:3,oneTime:4};
 const chronological=(a,b)=>a.date.localeCompare(b.date)||sourceOrder[a.kind]-sourceOrder[b.kind]||a.billId.localeCompare(b.billId)||(a.id||'').localeCompare(b.id||'');
 
 // A projection of confirmed charges and actual receipts only. Readings and
@@ -49,10 +49,10 @@ export function accountSummary(state,asOf=feeToday()) {
   for(const bill of state.bills||[])addBill('monthly',bill,bill.result?.rows,monthBounds(bill.month).end,`${bill.month} 月结`,row=>row.total);
   for(const bill of state.intervalBills||[])addBill('interval',bill,bill.result?.rows,bill.coverageEnd,`${bill.coverageStart} 至 ${bill.coverageEnd} 结算`,row=>row.total);
   for(const fee of state.recurringFees||[])person(fee.personId,fee.name);
-  for(const charge of recurringCharges(state,asOf)){
+  for(const charge of [...recurringCharges(state,asOf),...oneTimeCharges(state,asOf)]){
     const account=person(charge.personId,charge.name);account.charges.push(charge);
     account.dueCents=sumCents(account.dueCents,charge.dueCents);account.paidCents=sumCents(account.paidCents,charge.paidCents);
-    account.payments.push(...charge.payments.map(p=>({...p,kind:'recurring',billId:charge.billId,title:charge.title})));
+    account.payments.push(...charge.payments.map(p=>({...p,kind:charge.kind,billId:charge.billId,title:charge.title})));
   }
   // Current names come from occupancy, while every frozen charge keeps its own
   // original bill. A second stay reuses the existing person identity.
@@ -94,7 +94,9 @@ export function recordAccountPayment(state,{personId,value,date,method,note}) {
     if(charge.kind==='legacy')next=recordLegacyPayment(next,{...input,settlementId:charge.billId});
     else if(charge.kind==='monthly')next=recordPayment(next,{...input,billId:charge.billId});
     else if(charge.kind==='interval')next=recordIntervalPayment(next,{...input,billId:charge.billId});
-    else next=recordFeePayment(next,charge,input);
+    else if(charge.kind==='recurring')next=recordFeePayment(next,charge,input);
+    else if(charge.kind==='oneTime')next=recordOneTimePayment(next,charge,input);
+    else fail('未知费用来源，请刷新页面。');
     remaining-=allocation;
     if(!remaining)break;
   }

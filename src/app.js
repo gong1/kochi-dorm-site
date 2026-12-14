@@ -1,18 +1,18 @@
-import {addRecurringFee,stopRecurringFee} from './recurring.js?v=d83c263fad5e';
-import {FEES,calculateMonth,euros,monthBounds,shiftMonth,today,validateState} from './engine.js?v=d83c263fad5e';
-import {confirmMonth,exampleState,id,newLocalState,paidFor,photoIds,recordPayment,suggestedMonth,validateBackup} from './model.js?v=d83c263fad5e';
-import {getPhoto,loadLocal,saveWorkspace} from './storage.js?v=d83c263fad5e';
-import {createCloudClient} from './cloud-client.js?v=d83c263fad5e';
-import {CLOUD_CONFIG} from './cloud-config.js?v=d83c263fad5e';
-import {createCloudWorkspace} from './cloud-workspace.js?v=d83c263fad5e';
-import {legacyPaidFor,recordLegacyPayment,assertMonthOutsideLegacy,legacyNextMonth,confirmLegacyOccupancy} from './history.js?v=d83c263fad5e';
-import {createMeterOcrSession,prepareMeterPhoto,usableMeterResult,METER_KINDS} from './meter-ocr.js?v=d83c263fad5e';
-import {validateIntervalState} from './intervals.js?v=d83c263fad5e';
-import {accountSummary,recordAccountPayment} from './accounts.js?v=d83c263fad5e';
-import {homeView,peopleView,accountsView,settingsView} from './simple-view.js?v=d83c263fad5e';
-import {meterGuideGallery,validateMeterProfiles,verifyMeterNumber,meterMatchLabel} from './meters.js?v=d83c263fad5e';
-import {previewMovement,billingCheckpoint,validateMovementEvents,movementReadingForDate} from './movements.js?v=d83c263fad5e';
-import {startMeterTaskPage} from './meter-task-page.js?v=d83c263fad5e';
+import {addRecurringFee,stopRecurringFee,addOneTimeFee} from './recurring.js?v=dc03a3e2473e';
+import {FEES,calculateMonth,euros,monthBounds,shiftMonth,today,validateState} from './engine.js?v=dc03a3e2473e';
+import {confirmMonth,exampleState,id,newLocalState,paidFor,photoIds,recordPayment,suggestedMonth,validateBackup} from './model.js?v=dc03a3e2473e';
+import {getPhoto,loadLocal,saveWorkspace} from './storage.js?v=dc03a3e2473e';
+import {createCloudClient} from './cloud-client.js?v=dc03a3e2473e';
+import {CLOUD_CONFIG} from './cloud-config.js?v=dc03a3e2473e';
+import {createCloudWorkspace} from './cloud-workspace.js?v=dc03a3e2473e';
+import {legacyPaidFor,recordLegacyPayment,assertMonthOutsideLegacy,legacyNextMonth,confirmLegacyOccupancy} from './history.js?v=dc03a3e2473e';
+import {createMeterOcrSession,prepareMeterPhoto,usableMeterResult,METER_KINDS} from './meter-ocr.js?v=dc03a3e2473e';
+import {validateIntervalState} from './intervals.js?v=dc03a3e2473e';
+import {accountSummary,recordAccountPayment} from './accounts.js?v=dc03a3e2473e';
+import {homeView,peopleView,accountsView,settingsView} from './simple-view.js?v=dc03a3e2473e';
+import {meterGuideGallery,validateMeterProfiles,verifyMeterNumber,meterMatchLabel} from './meters.js?v=dc03a3e2473e';
+import {previewMovement,billingCheckpoint,validateMovementEvents,movementReadingForDate} from './movements.js?v=dc03a3e2473e';
+import {startMeterTaskPage} from './meter-task-page.js?v=dc03a3e2473e';
 
 const app=document.querySelector('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -216,7 +216,7 @@ function printLegacy(openDialog=true){
   }).join('');
   if(openDialog)window.print();
 }
-function residentPeople(){return [...new Map([...(state.legacySettlements||[]).flatMap(h=>h.rows.map(row=>[row.id,row.name])),...state.stays.map(stay=>[stay.personId,stay.name])]).entries()];}
+function residentPeople(){return [...new Map([...(state.legacySettlements||[]).flatMap(h=>h.rows.map(r=>[r.id,r.name])),...(state.recurringFees||[]).map(f=>[f.personId,f.name]),...(state.oneTimeFees||[]).map(f=>[f.personId,f.name]),...state.stays.map(s=>[s.personId,s.name])]).entries()];}
 function residents(){
   const s=state.stays.find(x=>x.id===editing)||{};
   const people=residentPeople();
@@ -330,6 +330,8 @@ app.addEventListener('submit',event=>{
     }else if(formId==='movement-confirm-form'){
       if(!movement?.preview||!f.has('reviewed'))throw new Error('请核对人员、两项表数和全员费用后确认。');
       const personId=movement.preview.personId,photos=movement.photos||[];await saveCurrent(movement.preview.state,photos);movement=null;accountSelected=personId;location.hash='#/accounts';render();notice('人员变化和本段费用已保存；收到钱后再登记实收。');return;
+    }else if(formId==='one-time-fee-form'){
+      if(!f.has('reviewed'))throw new Error('请确认这笔费用已实际发生，员工需要偿还。');await saveCurrent(addOneTimeFee(state,v));return;
     }else if(formId==='recurring-fee-form'){
       if(!f.has('reviewed'))throw new Error('请确认开始月份与整月计费。');await saveCurrent(addRecurringFee(state,v));return;
     }else if(formId.startsWith('fee-stop-')){
@@ -406,6 +408,7 @@ app.addEventListener('click',event=>{
     else if(action==='movement-use-reading'){
       const r=movementReadingForDate(state,movement?.date);if(!r)throw new Error('当天已确认表数不存在。');movement.preview=previewMovement(state,{...movement,reading:r});movement.photos=[];movement.stage='review';render();
     }else if(action==='open-account'){accountSelected=key||null;location.hash='#/accounts';render();}
+    else if(action==='show-one-time'){const panel=document.querySelector('#one-time-fees');panel?.scrollIntoView({behavior:'smooth',block:'start'});}
     else if(action==='show-recurring'){const panel=document.querySelector('#recurring-fees');panel?.scrollIntoView({behavior:'smooth',block:'start'});}
     else if(action==='meter-camera'){const input=document.querySelector('#reading-form input[name="'+key+'Photo"]');if(input){input.setAttribute('capture','environment');try{input.click();}finally{input.removeAttribute('capture');}}}
     else if(action==='guide-enlarge'){const blob=await readPhoto(key);checkView(operationEpoch);if(!blob)throw new Error('示意图读取失败');const url=URL.createObjectURL(blob);urls.push(url);const dialog=document.createElement('dialog');dialog.className='guide-dialog';const image=document.createElement('img');image.src=url;image.alt='找表位置示意图';const close=document.createElement('button');close.textContent='关闭示意图';close.className='button secondary';close.onclick=()=>{dialog.close();dialog.remove();URL.revokeObjectURL(url);};dialog.append(image,close);dialog.addEventListener('close',()=>{dialog.remove();URL.revokeObjectURL(url);},{once:true});app.append(dialog);dialog.showModal();}

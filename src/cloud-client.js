@@ -1,5 +1,5 @@
-import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=d83c263fad5e';
-import {validateMeterRecognition} from './engine.js?v=d83c263fad5e';
+import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=dc03a3e2473e';
+import {validateMeterRecognition} from './engine.js?v=dc03a3e2473e';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,6 +26,9 @@ const SAFE_ERRORS = Object.freeze({
   OCR_PROVIDER_PARAMETERS: 'Anthropic未接受请求参数，请管理方检查服务配置；仍可手工录入。',
   OCR_PROVIDER_SCHEMA: 'Anthropic未接受识别结果格式，请管理方检查服务配置；仍可手工录入。',
   OCR_PROVIDER_IMAGE: 'Anthropic未能读取照片，请重新选择清晰的JPG或PNG照片；仍可手工录入。',
+  ONE_TIME_INVALID:'一次性费用无效，请核对员工、日期、金额和收款。',
+  ONE_TIME_FROZEN:'已确认的一次性费用和实收不能改写，请刷新新版页面。',
+  ONE_TIME_DUPLICATE:'同一笔一次性费用已存在，请勿重复添加。',
   RECURRING_INVALID:'固定费用资料无效，请核对月份、金额和收款。',
   RECURRING_FROZEN:'已开始的固定费用不能改写；请设置最后收费月份，再添加新的费用。',
   RECURRING_DUPLICATE:'已有同名且月份重叠的固定费用，不能重复添加。',
