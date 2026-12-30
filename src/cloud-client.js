@@ -1,10 +1,13 @@
-import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=dc03a3e2473e';
-import {validateMeterRecognition} from './engine.js?v=dc03a3e2473e';
+import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=074ee65911bb';
+import {validateMeterRecognition} from './engine.js?v=074ee65911bb';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PHOTO = 8 * 1024 * 1024;
 const SAFE_ERRORS = Object.freeze({
+  LEDGER_OUTDATED: '账本有更正记录，请关闭旧页面，重新打开最新版宿舍管理。',
+  RECEIPT_INVALID: '收款明细有变化，未保存。请刷新后重新核对。',
+  FEE_VOID_INVALID: '费用未撤销，请刷新后核对原费用和实收。',
   AUTH_REQUIRED: '登录已过期，请重新登录。',
   WORKSPACE_NOT_FOUND: '当前账号无权打开这个云端数据区，或数据区不存在。',
   REVISION_CONFLICT: '另一台设备已更新数据。本次未覆盖，请刷新核对后重试。',
@@ -79,11 +82,11 @@ export function createCloudClient(options = {}) {
   if (storage === undefined) {try {storage = globalThis.sessionStorage;} catch {storage = null;}}
   const sessionKey = `kochi-dorm-cloud-session-v1:${settings.supabaseUrl}`;
   let session = null, generation = 0, refreshFlight = null;
-  const pending = new Set();
+  const pending = new Set(), correctionReady = new Set();
 
   function clearStored() {try {storage?.removeItem(sessionKey);} catch {}}
   function invalidate() {
-    generation++; session = null; refreshFlight = null; clearStored();
+    generation++; correctionReady.clear(); session = null; refreshFlight = null; clearStored();
     for (const controller of pending) controller.abort();
   }
   function check(captured) {if (captured !== generation) throw changed();}
@@ -241,16 +244,22 @@ export function createCloudClient(options = {}) {
   }
   async function loadWorkspace(workspaceId) {
     const captured = generation;
-    const data = await jsonRequest(`/functions/v1/workspace?workspaceId=${identifier(workspaceId)}`);
-    check(captured); return workspaceResult(data, workspaceId);
+    const data = await jsonRequest(`/functions/v1/workspace?workspaceId=${identifier(workspaceId)}&ledger=2`);
+    check(captured);
+    const result=workspaceResult(data,workspaceId);
+    if(result.ledgerVersion===2)correctionReady.add(workspaceId);
+    else correctionReady.delete(workspaceId);
+    return result;
   }
   async function saveWorkspace(workspaceId, state, expectedRevision) {
     const captured = generation;
     identifier(workspaceId);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || state?.mode !== 'cloud') throw fail('INVALID_STATE', '云端数据或版本无效，请刷新核对。');
+    if((state.receiptVoids?.length||state.feeVoids?.length||state.receiptGroups?.length)&&!correctionReady.has(workspaceId))
+      throw fail('LEDGER_OUTDATED','云端账本尚未更新，请稍后刷新重试。本次未保存。');
     let body;
     try {body = JSON.stringify({workspaceId, expectedRevision, state});} catch {throw fail('INVALID_STATE', '云端资料格式无效。');}
-    const result = await jsonRequest('/functions/v1/workspace', {method: 'POST', contentType: 'application/json', body, mutation: true});
+    const result = await jsonRequest('/functions/v1/workspace?ledger=2', {method: 'POST', contentType: 'application/json', body, mutation: true});
     check(captured);
     try {return workspaceResult(result, workspaceId);} catch {throw uncertain();}
   }

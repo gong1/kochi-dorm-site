@@ -1,5 +1,6 @@
-import {validateState,validateReading,validDate,dayNumber,today} from './engine.js?v=dc03a3e2473e';
-import {confirmInterval,validateIntervalState,latestSettledCheckpoint,assertCheckpointReading} from './intervals.js?v=dc03a3e2473e';
+import {normalizedName} from './recurring.js?v=074ee65911bb';
+import {validateState,validateReading,validDate,dayNumber,today} from './engine.js?v=074ee65911bb';
+import {confirmInterval,validateIntervalState,latestSettledCheckpoint,assertCheckpointReading} from './intervals.js?v=074ee65911bb';
 const uid=()=>crypto.randomUUID();
 const plusOne=date=>new Date((dayNumber(date)+1)*86400000).toISOString().slice(0,10);
 const stable=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a<b?-1:a>b?1:0)):item);
@@ -41,12 +42,12 @@ export function previewMovement(state,{kind,personId,name,stayId,date,reading},{
  else if(existing){if(!same(existing,reading))throw new Error('当天已有确认表数，请共用该记录；不要重复抄表或覆盖。');}
  else next.readings.push(structuredClone(reading));
  if(kind==='in'){
-  const known=[...next.stays.map(s=>({id:s.personId,name:s.name})),...(next.legacySettlements||[]).flatMap(h=>h.rows.map(r=>({id:r.id,name:r.name})))];
+  const known=[...[...next.stays,...(next.recurringFees||[]),...(next.oneTimeFees||[])].map(s=>({id:s.personId,name:s.name})),...(next.legacySettlements||[]).flatMap(h=>h.rows.map(r=>({id:r.id,name:r.name})))];
   const prior=personId?known.find(p=>p.id===personId):null;
   if(personId&&!prior)throw new Error('请选择已有住户身份。');
   person=personId||uid();const personName=prior?.name||String(name||'').trim();
   if(!personName||personName.length>80)throw new Error('请填写住户姓名。');
-  if(!prior&&known.some(p=>p.name===personName))throw new Error('已有同名住户，再次入住请选择原身份。');
+  if(!prior&&known.some(p=>normalizedName(p.name)===normalizedName(personName)))throw new Error('已有同名住户，再次入住请选择原身份。');
   stay={id:uid(),personId:person,name:personName,start:date,chargeStart:plusOne(date),end:null};next.stays.push(stay);
  }else{
   stay=next.stays.find(s=>s.id===stayId);

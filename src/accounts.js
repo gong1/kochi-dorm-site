@@ -1,8 +1,8 @@
-import {recurringCharges,oneTimeCharges,recordFeePayment,recordOneTimePayment,feeToday} from './recurring.js?v=dc03a3e2473e';
-import {monthBounds,today,validDate} from './engine.js?v=dc03a3e2473e';
-import {recordPayment} from './model.js?v=dc03a3e2473e';
-import {recordLegacyPayment} from './history.js?v=dc03a3e2473e';
-import {recordIntervalPayment,validateIntervalState} from './intervals.js?v=dc03a3e2473e';
+import {groupNewReceipt,recurringCharges,oneTimeCharges,recordFeePayment,recordOneTimePayment,feeToday} from './recurring.js?v=074ee65911bb';
+import {monthBounds,today,validDate} from './engine.js?v=074ee65911bb';
+import {recordPayment} from './model.js?v=074ee65911bb';
+import {recordLegacyPayment} from './history.js?v=074ee65911bb';
+import {recordIntervalPayment,validateIntervalState} from './intervals.js?v=074ee65911bb';
 
 const fail=message=>{throw new Error(message);};
 const sumCents=(left,right)=>{
@@ -48,7 +48,9 @@ export function accountSummary(state,asOf=feeToday()) {
   for(const bill of state.legacySettlements||[])addBill('legacy',bill,bill.rows,bill.periodEnd,bill.title,row=>row.totalCents);
   for(const bill of state.bills||[])addBill('monthly',bill,bill.result?.rows,monthBounds(bill.month).end,`${bill.month} 月结`,row=>row.total);
   for(const bill of state.intervalBills||[])addBill('interval',bill,bill.result?.rows,bill.coverageEnd,`${bill.coverageStart} 至 ${bill.coverageEnd} 结算`,row=>row.total);
-  for(const fee of state.recurringFees||[])person(fee.personId,fee.name);
+  // A nonresident may have only a voided advance. Keep the same account for
+  // audit and subsequent corrected entries, without creating an occupancy.
+  for(const fee of [...(state.recurringFees||[]),...(state.oneTimeFees||[])])person(fee.personId,fee.name);
   for(const charge of [...recurringCharges(state,asOf),...oneTimeCharges(state,asOf)]){
     const account=person(charge.personId,charge.name);account.charges.push(charge);
     account.dueCents=sumCents(account.dueCents,charge.dueCents);account.paidCents=sumCents(account.paidCents,charge.paidCents);
@@ -101,5 +103,5 @@ export function recordAccountPayment(state,{personId,value,date,method,note}) {
     if(!remaining)break;
   }
   if(remaining)fail('收款分配未完成，请刷新核对账户。');
-  return validateIntervalState(next);
+  return groupNewReceipt(state,validateIntervalState(next));
 }

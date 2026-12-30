@@ -1,4 +1,5 @@
-import {FEES, allocate, cents, dayNumber, monthBounds, rateFor, today, validateReading, validateState, validDate} from './engine.js?v=dc03a3e2473e';
+import {validateReceiptArchive} from './recurring.js?v=074ee65911bb';
+import {FEES, allocate, cents, dayNumber, monthBounds, rateFor, today, validateReading, validateState, validDate} from './engine.js?v=074ee65911bb';
 
 const DAY = 86400000;
 const MAX_DAYS = 3660;
@@ -192,7 +193,7 @@ export function validateIntervalState(state) {
     for (const row of bill.result.rows) if (intervalPaidFor(bill, row.id) > row.total) fail('区间收款不能超过该住户剩余应收。');
     assertNoOverlap(state, expected.bounds, bill.id);
   }
-  return state;
+  return validateReceiptArchive(state);
 }
 
 export function recordIntervalPayment(state, {billId, personId, value, date, method, note}) {
