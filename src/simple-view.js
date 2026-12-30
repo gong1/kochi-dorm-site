@@ -1,7 +1,7 @@
-import {meterGuideGallery} from './meters.js?v=074ee65911bb';
-import {feeToday,isFeeVoided} from './recurring.js?v=074ee65911bb';
-import {euros,monthBounds,today} from './engine.js?v=074ee65911bb';
-import {accountSummary} from './accounts.js?v=074ee65911bb';
+import {meterGuideGallery} from './meters.js?v=6f4643f27c83';
+import {feeToday,isFeeVoided} from './recurring.js?v=6f4643f27c83';
+import {euros,monthBounds,today} from './engine.js?v=6f4643f27c83';
+import {accountSummary} from './accounts.js?v=6f4643f27c83';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const decimal=value=>`${Math.floor(value/100)}.${String(value%100).padStart(2,'0')}`;
@@ -14,9 +14,40 @@ const lastSettlement=state=>[
   ...(state.intervalBills||[]).map(bill=>bill.coverageEnd),
 ].sort().at(-1);
 const empty=text=>`<p class="simple-empty">${esc(text)}</p>`;
-const accountStatus=account=>`<span class="badge ${account.active?'green':''}">${account.active?'在住':'已建档'}</span>`;
-function personCard(account,stay=null) {
-  return `<article class="simple-person"><div class="simple-person-main"><strong>${esc(account.name)}</strong><p>${stay?`入住 ${esc(stay.start)}`:account.active?'目前在住':'目前不在住'}</p></div><div class="simple-person-money"><span>未收</span><strong>${euros(account.balanceCents)}</strong></div><div class="simple-person-actions">${action('查看账本','open-account',account.id)}${stay?action('办理搬出','start-move-out',stay.id):''}</div></article>`;
+const accountStatus=account=>`<span class="badge ${account.active?'green':''}">${account.active?'在住':'未在住'}</span>`;
+const glyphs={
+  money:'M19 6a8 8 0 1 0 0 12M4 10h11M4 14h10',
+  resident:'M15 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7m2 3a4 4 0 0 1 4 4v2',
+  date:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M9 15l2 2 4-4',
+  enter:'M11 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7M3 12h12m-5-5 5 5-5 5',
+  exit:'M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7M9 12h12m-5-5 5 5-5 5',
+  scan:'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  wallet:'M20 6H5a2 2 0 0 1 0-4h13v4M3 4v14q0 2 2 2h15V6m1 4h-5a3 3 0 0 0 0 6h5zM16 13h.5',
+  arrow:'m9 6 6 6-6 6',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',
+  add:'M12 5v14M5 12h14',repeat:'M2 12a10 10 0 0 1 17-7l2 2m0-5v5h-5M22 12a10 10 0 0 1-17 7l-2-2m0 5v-5h5',
+  stack:'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h4',
+  bolt:'M13 2 4 14h7l-1 8 10-13h-8z',gas:'M12 2c0 5 6 6 7 11 2 11-15 11-14 1 0-2 1-5 4-7l1 4c3-3 2-9 2-9zm0 12c-4 4-3 7 0 7s4-3 0-7',
+  history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',backup:'M5 15v5h14v-5M12 3v12m-5-5 5 5 5-5',
+};
+const mark=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key]}"/></svg>`;
+
+function avatar(account){
+  const symbol=Array.from(account.name.trim())[0]||'⋅';
+  return `<span aria-hidden="true" class="user-symbol tone-${symbol.codePointAt(0)%5}">${esc(symbol)}</span>`;
+}
+function personCard(account,stay=null,ledger=false){
+  const owing=account.balanceCents>0;
+  const last=ledger?[account.charges.at(-1)?.date,account.payments.at(-1)?.date].filter(Boolean).sort().at(-1):'';
+  const status=stay?'入住 '+stay.start:account.active?'目前在住':'未在住';
+  return `<article class="simple-person${stay?' stay-row':''}" data-owing="${owing}" data-resident="${account.active}">
+    ${avatar(account)}
+    <div class="simple-person-main"><strong>${esc(account.name)}</strong><p>${esc(status)}${last?`<span class="last-change"> · 最近账目 ${esc(last)}</span>`:''}</p></div>
+    <div class="simple-person-money${owing?' owing':''}"><span>${owing?'未收':account.dueCents?'已结清':'暂无欠款'}</span><strong>${euros(account.balanceCents)}</strong></div>
+    <div class="simple-person-actions">
+      <button type="button" class="row-open" aria-label="查看账本 · ${esc(account.name)}" data-action="open-account" data-id="${esc(account.id)}"><span>查看账本</span>${mark('arrow')}</button>
+      ${stay?action('办理搬出','start-move-out',stay.id):ledger&&owing?action('收款','collect',account.id):''}
+    </div>
+  </article>`;
 }
 
 function guideReady(profile) {
@@ -38,7 +69,7 @@ function movementLog(state) {
   </details>`;
 }
 
-export function homeView(state) {
+export function homeView(state,illustration='') {
   const accounts=accountSummary(state),current=accounts.filter(account=>account.active);
   const outstanding=accounts.reduce((sum,account)=>sum+account.balanceCents,0),settled=lastSettlement(state),tasks=[];
   const now=today(),events=(state.movementEvents||[]).filter(event=>event.date===now);
@@ -49,22 +80,40 @@ export function homeView(state) {
   for(const [kind,label] of [['electric','电表'],['gas','气表']]) {
     if(!guideReady(state.meterProfiles?.[kind]))tasks.push(`<li><a href="#/settings">补充${label}表号和位置</a><span>方便住户拍对表</span></li>`);
   }
-  return `<div class="simple-page">
-    <section class="simple-metrics home-overview" aria-label="宿舍概况">
-      <a href="#/people" class="simple-metric"><span>目前在住</span><strong>${current.length}<small> 人</small></strong></a>
-      <a href="#/accounts" class="simple-metric"><span>已确认未收</span><strong>${euros(outstanding)}</strong></a>
-      <div class="simple-metric"><span>最近结算截止</span><strong class="simple-date">${esc(settled||'尚未结算')}</strong></div>
+  const last=[...state.readings.filter(r=>r.confirmed),...(state.movementEvents||[]).map(e=>e.observation).filter(Boolean)]
+    .filter(r=>r.actual).sort((a,b)=>a.actual.localeCompare(b.actual)).at(-1);
+  const shortcut=(key,label,name)=>`<button type="button" class="shortcut" data-action="${name}"><i>${mark(key)}</i>${label}</button>`;
+  return `<div class="simple-page home-page">
+    <section class="summary-band" aria-label="宿舍概况">
+      <a href="#/accounts" class="summary-amount"><span>已确认未收 ${mark('arrow')}</span><strong>${euros(outstanding)}</strong></a>
+      <div class="summary-facts">
+        <a href="#/people"><span>目前在住</span><strong>${current.length} 人</strong></a>
+        <div><span>最近结算截止</span><strong>${esc(settled||'尚未结算')}</strong></div>
+      </div>
+      ${illustration}
     </section>
-    <section class="simple-panel simple-start">
-      <div class="simple-section-header"><h2>人员进出</h2><a href="#/readings">${recorded?'今天已抄表 · 查看记录':'拍表与记录'} →</a></div>
-      ${events.length?`<p class="daily-saved">今天已办理 ${events.length} 次人员进出。<a href="#/people">查看进出记录</a></p>`:''}
-      <div class="simple-actions">${action('办理入住','start-move-in','','primary')}${current.length?action('办理搬出','start-move-out'):''}</div>
-    </section>
-    <section class="simple-panel">
-      <div class="simple-section-header"><h2>当前住户</h2><a href="#/people">管理人员 →</a></div>
-      ${current.length?current.map(account=>personCard(account)).join(''):empty('目前没有在住人员。有人入住时，点击上方“办理入住”。')}
-    </section>
-    ${tasks.length?`<section class="simple-panel"><h2>待办</h2><ul class="simple-todos">${tasks.join('')}</ul></section>`:''}
+    <div class="home-shortcuts" role="group" aria-label="常用操作">
+      ${shortcut('enter','办理入住','start-move-in')}
+      ${current.length?shortcut('exit','办理搬出','start-move-out'):''}
+      <a href="#/readings" class="shortcut"><i>${mark('scan')}</i>拍表登记</a>
+      <a href="#/accounts" class="shortcut"><i>${mark('wallet')}</i>记账收款</a>
+    </div>
+    ${events.length?`<p class="daily-saved">今天已办理 ${events.length} 次人员进出。<a href="#/people">查看进出记录</a></p>`:''}
+    <div class="home-columns">
+      <section class="simple-panel">
+        <div class="simple-section-header"><h2>当前住户 <small>${current.length}</small></h2><a href="#/people">管理人员 ${mark('arrow')}</a></div>
+        ${current.length?current.slice().sort((a,b)=>b.balanceCents-a.balanceCents).map(a=>personCard(a)).join(''):empty('目前没有在住人员。点击“办理入住”开始登记。')}
+      </section>
+      <div class="home-side">
+        ${tasks.length?`<section class="simple-panel"><h2>待办 <small>${tasks.length}</small></h2><ul class="simple-todos">${tasks.join('')}</ul></section>`:''}
+        ${last?`<section class="simple-panel meter-summary">
+          <div class="simple-section-header"><h2>最近抄表</h2><a href="#/readings">查看记录 ${mark('arrow')}</a></div>
+          <p>${recorded?'今天已抄表 · ':''}${esc(last.actual)}</p>
+          <div><i>${mark('bolt')}</i>电表 <b>${esc(last.electric)} <small>kWh</small></b></div>
+          <div><i>${mark('gas')}</i>气表 <b>${esc(last.gas)} <small>m³</small></b></div>
+        </section>`:''}
+      </div>
+    </div>
   </div>`;
 }
 
@@ -94,11 +143,11 @@ export function peopleView(state,{movement=null}={}) {
   }
   const byId=new Map(accounts.map(account=>[account.id,account])),past=accounts.filter(account=>!account.active);
   return `<div class="simple-page">
-    ${movementLog(state)}
     <section class="simple-panel">
       <div class="simple-section-header"><h2>当前在住 · ${stays.length} 人</h2>${action('办理入住','start-move-in','','primary')}</div>
       ${stays.length?stays.map(stay=>personCard(byId.get(stay.personId),stay)).join(''):empty('还没有在住人员。点击“办理入住”开始。')}
     </section>
+    ${movementLog(state)}
     ${past.length?`<details class="simple-panel simple-details"><summary>其他已建档人员（${past.length}）</summary><div>${past.map(account=>personCard(account)).join('')}</div></details>`:''}
   </div>`;
 }
@@ -115,7 +164,8 @@ export function receiptRows(state,account){
     const row=rows.get(key);const fee=p.kind==='oneTime'&&state.oneTimeFees?.find(f=>f.id===p.billId);
     row.items.push(fee?{...p,title:[p.title,fee.date,fee.note].filter(Boolean).join(' · ')}:p);row.cents+=p.cents;
   }
-  return [...rows.values()].reverse();
+  const order=new Map((state.receiptGroups||[]).map((ids,index)=>[ids[0],index]));
+  return [...rows.entries()].reverse().sort(([k,a],[l,b])=>b.date.localeCompare(a.date)||(order.get(l)??-1)-(order.get(k)??-1)).map(([,row])=>row);
 }
 
 const reasonPicker=`<label class="simple-field"><span>撤销原因</span><select name="reason" required><option>重复录入</option><option>录入错误</option></select></label>`;
@@ -161,7 +211,7 @@ function archiveView(state,account){
     const p=event.items[0].payment;
     old.push({date:event.date,reason:event.reason,title:'收款 · '+euros(event.items.reduce((n,i)=>n+i.payment.cents,0)),detail:`${p.date} · ${p.method} · ${event.items.length} 项 ${p.note}`});
   }
-  return old.length?`<details class="simple-panel simple-details"><summary>撤销记录（${old.length}）</summary>
+  return old.length?`<details class="simple-panel simple-details" id="ledger-archive"><summary>撤销记录（${old.length}）</summary>
     <p>原始记录已保留，以下金额不计入余额。</p>
     ${old.reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<article class="entry-row"><strong>${esc(e.title)}</strong><p>${esc(e.detail)}</p><small>${esc(e.date)} 撤销 · ${esc(e.reason)}</small></article>`).join('')}</details>`:'';
 }
@@ -182,12 +232,12 @@ const duplicateSlot='<div class="duplicate-alert" role="alert" hidden></div>';
 function feeForm(accounts,selected,plan){
   const current=feeToday().slice(0,7),name=plan?'每月固定费用':'一次性费用';
   return `<details id="${plan?'recurring-fees':'one-time-fees'}" class="simple-panel simple-details entry-form">
-    <summary>${plan?'添加每月固定费用':'添加一次性费用'}</summary>
+    <summary>${mark(plan?'repeat':'add')}${plan?'添加每月固定费用':'添加一次性费用'}</summary>
     <p>${plan?'电话卡、交通卡等按整月累计，搬出不会自动停收。':'签证、购物等公司垫付只记一次。员工还钱时再登记实收。'}</p>
     <form id="${plan?'recurring-fee-form':'one-time-fee-form'}" class="simple-form">
-      ${selected?hidden('personId',selected)+'<strong>员工 · '+esc(accounts.find(a=>a.id===selected).name)+'</strong>':`<label class="simple-field"><span>员工</span><select name="personId">
-      ${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}<option value="" selected>新员工（也可不住宿）</option></select></label>
-      ${field('新员工姓名','name','','text','required maxlength="80" autocomplete="off"')}`}
+      ${selected?hidden('personId',selected)+'<strong>员工 · '+esc(accounts.find(a=>a.id===selected).name)+'</strong>':`<label class="simple-field"><span>员工</span><select name="personId" required>
+      ${accounts.length?'<option value="" selected disabled>请选择员工</option>':''}${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}<option value="__new__"${accounts.length?'':' selected'}>新员工（也可不住宿）</option></select></label>
+      ${field('新员工姓名','name','','text','required maxlength="80" autocomplete="off"'+(accounts.length?' disabled':''))}`}
       ${field(plan?'费用名称':'费用事项','label','','text',plan?'required maxlength="80" placeholder="公交卡、电话卡等"':'required maxlength="80" placeholder="例如签证办理垫付"')}
       ${field(plan?'每月金额（€）':'一次性金额（€）','value','','number','required min="0.01" max="100000" step="0.01" inputmode="decimal"')}
       ${plan?field('开始收费月份','start',current,'month','required')+field('最后收费月份（可选，含此月）','end','','month'):field('费用发生日期','date',feeToday(),'date',`required max="${feeToday()}"`)+field('备注（可选）','note','','text','maxlength="300"')}
@@ -208,37 +258,95 @@ function chargeCard(state,c){
     ${fee?feeCorrection(fee,'oneTime',c.dueCents,c.paidCents):''}
   </article>`;
 }
-export function accountsView(state,personId=null) {
-  const accounts=accountSummary(state),account=accounts.find(person=>person.id===personId);
-  if(!account) {
-    const sorted=[...accounts].sort((a,b)=>Number(b.active)-Number(a.active)||b.balanceCents-a.balanceCents||a.name.localeCompare(b.name,'zh-CN'));
-    return `<div class="simple-page">
-      <section class="simple-panel">
-        <div class="simple-section-header"><div><h2>个人账本</h2><p>选员工查看明细、登记收款或撤销误记。</p></div><strong>共未收 ${euros(accounts.reduce((n,a)=>n+a.balanceCents,0))}</strong></div>
-        ${sorted.length>4?field('查找员工','accountFilter','','search','placeholder="输入姓名" autocomplete="off"')+'<p id="filter-empty" hidden>没有找到这位员工，请核对姓名。</p>':''}
-        ${sorted.length?sorted.map(person=>personCard(person)).join(''):empty('可办理入住，或直接为不住宿的员工添加费用。')}
-      </section>
+function groupedStats(accounts){
+  const count=fn=>accounts.filter(fn).length;
+  return [['all','全部',accounts.length],['owing','未收',count(a=>a.balanceCents>0)],['active','在住',count(a=>a.active)],['paid','无欠款',count(a=>!a.balanceCents)]];
+}
+function directory(accounts,scope,query){
+  const sorted=[...accounts].sort((a,b)=>b.balanceCents-a.balanceCents||Number(b.active)-Number(a.active)||a.name.localeCompare(b.name,'zh-CN'));
+  const owing=accounts.filter(a=>a.balanceCents);
+  return `<div class="simple-page directory">
+    <section class="list-tools" aria-label="个人账本">
+      <div class="directory-amount"><span>共未收</span><strong>${euros(owing.reduce((n,a)=>n+a.balanceCents,0))}</strong><span>${owing.length} 人</span></div>
       <div class="entry-options">${feeForm(accounts,null,false)}${feeForm(accounts,null,true)}</div>
-    </div>`;
-  }
+    </section>
+    <section class="simple-panel account-list" aria-label="员工列表">
+      ${sorted.length?`<div class="directory-tools">
+        <label class="name-search">${mark('search')}<input type="search" aria-label="查找员工" name="accountFilter" value="${esc(query)}" placeholder="查找员工" autocomplete="off"></label>
+        <div class="ledger-filter" role="group" aria-label="筛选账本">
+          ${groupedStats(accounts).map(([key,title,n])=>`<button type="button" data-action="filter-accounts" data-id="${key}" aria-pressed="${scope===key}">${title} <small>${n}</small></button>`).join('')}
+        </div>
+      </div>
+      <div id="filter-empty" class="not-found" hidden><p>没有符合条件的员工</p>${action('清除筛选','clear-accounts')}</div>
+      ${sorted.map(person=>personCard(person,null,true)).join('')}`:empty('可办理入住，或直接为不住宿的员工添加费用。')}
+    </section>
+  </div>`;
+}
+function paymentForm(account){
+  const max=decimal(account.balanceCents);
+  return `<details id="receive-payment" class="simple-panel simple-details entry-form pay">
+    <summary>${mark('wallet')}登记实际收款</summary>
+    <form id="account-payment-form" class="simple-form" data-due="${account.balanceCents}">
+      ${hidden('personId',account.id)}
+      <strong class="receipt-person">员工 · ${esc(account.name)}</strong>
+      <div class="fill-amount">
+        ${field('本次实际收到（€）','value','','number',`required min="0.01" max="${max}" step="0.01" inputmode="decimal" placeholder="0.00" autocomplete="off"`)}
+        ${action('全部收清','fill-receipt')}
+      </div>
+      <output class="payment-preview" aria-live="polite">当前未收 ${euros(account.balanceCents)}</output>
+      <div class="payment-fields">
+        ${field('实际到账日期','date',today(),'date',`required max="${today()}"`)}
+        <label class="simple-field"><span>收款方式</span><select name="method" required><option value="">请选择方式</option><option>现金</option><option>银行转账</option><option>其他</option></select></label>
+      </div>
+      ${field('备注（可选）','note','','text','maxlength="300"')}
+      ${duplicateSlot}
+      <p class="simple-note">款项按最早的未收费用依次抵扣。退货或取消垫付，请在费用明细中撤销原费用。</p>
+      <label class="simple-checkbox"><input name="received" type="checkbox" value="1" required><span>我已核实这笔钱实际到账。</span></label>
+      <button type="submit" class="button primary">登记实收</button>
+    </form></details>`;
+}
+export function accountsView(state,personId=null,{scope='all',query=''}={}) {
+  const accounts=accountSummary(state),account=accounts.find(person=>person.id===personId);
+  if(!account)return directory(accounts,scope,query);
   // For entries with the same date, prefer the order they were entered to random UUID order.
   const order=new Map((state.oneTimeFees||[]).map((f,i)=>[f.id,i]));
   const charges=account.charges.slice().reverse().sort((a,b)=>a.date===b.date&&a.kind==='oneTime'&&b.kind==='oneTime'?order.get(b.feeId)-order.get(a.feeId):0);
   const receipts=receiptRows(state,account),plans=(state.recurringFees||[]).filter(f=>f.personId===account.id&&!isFeeVoided(state,'recurring',f.id)).reverse();
-  return `<div class="simple-page">
-    <div class="simple-section-header"><div><button type="button" class="text-button" data-action="open-account">← 全部账本</button><h2>${esc(account.name)}的账本</h2>${accountStatus(account)}</div>${account.charges.length?action('打印对账单','print-account',account.id):''}</div>
-    <section class="simple-metrics" aria-label="个人余额"><div class="simple-metric"><span>累计应收</span><strong>${euros(account.dueCents)}</strong></div><div class="simple-metric"><span>累计实收</span><strong>${euros(account.paidCents)}</strong></div><div class="simple-metric"><span>${account.balanceCents?'尚未收款':'已结清'}</span><strong>${euros(account.balanceCents)}</strong></div></section>${account.balanceCents?`<details class="simple-panel simple-details entry-form pay"><summary>登记实际收款</summary><p class="simple-muted">可以一次付清，也可以分次付款。按最早的未收费用依次登记。</p><form id="account-payment-form" class="simple-form"><input type="hidden" name="personId" value="${esc(account.id)}">${field('本次实际收到（€）','value',decimal(account.balanceCents),'number','required min="0.01" step="0.01" inputmode="decimal"')}${field('实际到账日期','date',today(),'date',`required max="${today()}"`)}<label class="simple-field"><span>收款方式</span><select name="method" required><option>现金</option><option>银行转账</option><option>其他</option></select></label>${field('备注（可选）','note','','text','maxlength="300"')}${duplicateSlot}<label class="simple-checkbox"><input name="received" type="checkbox" value="1" required><span>我已核实这笔钱实际到账。</span></label><button type="submit" class="button primary">登记实收</button></form></details>`:`<section class="simple-panel"><p class="simple-settled">${account.charges.length?'目前已结清。':'还没有已确认费用。'}</p></section>`}
-    <div class="entry-options">${feeForm(accounts,account.id,false)}${feeForm(accounts,account.id,true)}</div>
-    <section class="simple-panel">
-      <h2>实际收款</h2>
-      ${receipts.length?recent(receipts.map(row=>receiptCard(row,account.id))):empty('还没有实际收款记录。')}
+  const metrics=[['累计应收',account.dueCents],['累计实收',account.paidCents],[account.balanceCents?'尚未收款':account.dueCents?'已结清':'暂无欠款',account.balanceCents]];
+  const archive=archiveView(state,account);
+  const links=[
+    receipts.length&&action('收款记录','ledger-jump','ledger-receipts','text-button'),
+    plans.length&&action('固定月费','ledger-jump','ledger-plans','text-button'),
+    archive&&action('撤销记录','ledger-jump','ledger-archive','text-button')
+  ].filter(Boolean);
+  return `<div class="simple-page ledger-detail">
+    <div class="ledger-head">
+      <button type="button" class="text-button back-accounts" data-action="open-account">← 全部账本</button>
+      ${account.charges.length?action('打印对账单','print-account',account.id):''}
+    </div>
+    <section class="simple-panel person-summary">
+      <div class="person-title">${avatar(account)}<h1>${esc(account.name)}<span class="sr-only">的账本</span></h1>${accountStatus(account)}</div>
+      <div class="personal-stats" role="group" aria-label="个人余额">
+        ${metrics.map(([label,value])=>`<div><span>${label}</span><strong>${euros(value)}</strong></div>`).join('')}
+      </div>
     </section>
-    <section class="simple-panel">
-      <h2>已确认费用</h2>
-      ${account.charges.length?recent(charges.map(c=>chargeCard(state,c)),4):empty('暂无已确认费用。')}
-    </section>
-    ${plans.length?`<section class="simple-panel"><h2>每月固定费用</h2>${plans.map(f=>planCard(f,account)).join('')}</section>`:''}
-    ${archiveView(state,account)}
+    <div class="entry-options">
+      ${account.balanceCents?paymentForm(account):''}
+      ${feeForm(accounts,account.id,false)}${feeForm(accounts,account.id,true)}
+    </div>
+    ${links.length?`<nav class="ledger-jumps" aria-label="快速查看">${links.join('')}</nav>`:''}
+    <div class="ledger-columns">
+      <section class="simple-panel ledger-charges">
+        <h2>已确认费用 <small>${charges.length}</small></h2>
+        ${charges.length?recent(charges.map(c=>chargeCard(state,c)),4):empty('暂无已确认费用。')}
+      </section>
+      <section class="simple-panel ledger-receipts" id="ledger-receipts" tabindex="-1">
+        <h2>实际收款 <small>${receipts.length}</small></h2>
+        ${receipts.length?recent(receipts.map(row=>receiptCard(row,account.id))):empty('还没有实际收款记录。')}
+      </section>
+    </div>
+    ${plans.length?`<section class="simple-panel plans" id="ledger-plans" tabindex="-1"><h2>每月固定费用 <small>${plans.length}</small></h2>${plans.map(f=>planCard(f,account)).join('')}</section>`:''}
+    ${archive}
     <p class="simple-note">签字确认费用不代表已经付款。</p></div>`;
 }
 
@@ -262,12 +370,12 @@ export function settingsView(state) {
   const {electric={},gas={}}=state.meterProfiles||{},ready=guideReady(electric)&&guideReady(gas);
   return `<div class="simple-page">
     <section class="simple-panel">
-      <h2>常用设置与记录</h2>
+      <h2>常用工具</h2>
       <nav class="simple-route-list" aria-label="其他设置">
-        <a href="#/rates"><strong>合同费率</strong><span>电、气、电视费及可选杂费</span></a>
-        <a href="#/backup"><strong>数据与备份</strong><span>导出账本、住户与照片</span></a>
-        <a href="#/monthly"><strong>月结明细</strong><span>按月核对费用与打印签字单</span></a>
-        <a href="#/history"><strong>历史结算</strong><span>查看原有固定费用约定</span></a>
+        <a href="#/rates"><i>${mark('stack')}</i><strong>合同费率</strong><span>电、气、电视费及可选杂费</span></a>
+        <a href="#/backup"><i>${mark('backup')}</i><strong>数据与备份</strong><span>导出账本、住户与照片</span></a>
+        <a href="#/monthly"><i>${mark('date')}</i><strong>月结明细</strong><span>按月核对费用与打印签字单</span></a>
+        <a href="#/history"><i>${mark('history')}</i><strong>历史结算</strong><span>查看原有固定费用约定</span></a>
       </nav>
     </section>
     <details class="simple-panel simple-details guide-settings"${ready?'':' open'}>

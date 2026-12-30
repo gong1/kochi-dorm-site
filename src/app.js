@@ -1,33 +1,44 @@
-import {addRecurringFee,stopRecurringFee,addOneTimeFee,groupNewReceipt,feeCents,normalizedName,voidReceipt,voidFee,isFeeVoided} from './recurring.js?v=074ee65911bb';
-import {FEES,calculateMonth,euros,monthBounds,shiftMonth,today,validateState} from './engine.js?v=074ee65911bb';
-import {confirmMonth,exampleState,id,newLocalState,paidFor,photoIds,recordPayment,suggestedMonth,validateBackup} from './model.js?v=074ee65911bb';
-import {getPhoto,loadLocal,saveWorkspace} from './storage.js?v=074ee65911bb';
-import {createCloudClient} from './cloud-client.js?v=074ee65911bb';
-import {CLOUD_CONFIG} from './cloud-config.js?v=074ee65911bb';
-import {createCloudWorkspace} from './cloud-workspace.js?v=074ee65911bb';
-import {legacyPaidFor,recordLegacyPayment,assertMonthOutsideLegacy,legacyNextMonth,confirmLegacyOccupancy} from './history.js?v=074ee65911bb';
-import {createMeterOcrSession,prepareMeterPhoto,usableMeterResult,METER_KINDS} from './meter-ocr.js?v=074ee65911bb';
-import {validateIntervalState} from './intervals.js?v=074ee65911bb';
-import {accountSummary,recordAccountPayment} from './accounts.js?v=074ee65911bb';
-import {receiptRows,homeView,peopleView,accountsView,settingsView} from './simple-view.js?v=074ee65911bb';
-import {meterGuideGallery,validateMeterProfiles,verifyMeterNumber,meterMatchLabel} from './meters.js?v=074ee65911bb';
-import {assertMovementDate,previewMovement,billingCheckpoint,validateMovementEvents,movementReadingForDate} from './movements.js?v=074ee65911bb';
-import {startMeterTaskPage} from './meter-task-page.js?v=074ee65911bb';
+import {addRecurringFee,stopRecurringFee,addOneTimeFee,groupNewReceipt,feeCents,normalizedName,voidReceipt,voidFee,isFeeVoided} from './recurring.js?v=6f4643f27c83';
+import {FEES,calculateMonth,euros,monthBounds,shiftMonth,today,validateState} from './engine.js?v=6f4643f27c83';
+import {confirmMonth,exampleState,id,newLocalState,paidFor,photoIds,recordPayment,suggestedMonth,validateBackup} from './model.js?v=6f4643f27c83';
+import {getPhoto,loadLocal,saveWorkspace} from './storage.js?v=6f4643f27c83';
+import {createCloudClient} from './cloud-client.js?v=6f4643f27c83';
+import {CLOUD_CONFIG} from './cloud-config.js?v=6f4643f27c83';
+import {createCloudWorkspace} from './cloud-workspace.js?v=6f4643f27c83';
+import {legacyPaidFor,recordLegacyPayment,assertMonthOutsideLegacy,legacyNextMonth,confirmLegacyOccupancy} from './history.js?v=6f4643f27c83';
+import {createMeterOcrSession,prepareMeterPhoto,usableMeterResult,METER_KINDS} from './meter-ocr.js?v=6f4643f27c83';
+import {validateIntervalState} from './intervals.js?v=6f4643f27c83';
+import {accountSummary,recordAccountPayment} from './accounts.js?v=6f4643f27c83';
+import {receiptRows,homeView,peopleView,accountsView,settingsView} from './simple-view.js?v=6f4643f27c83';
+import {meterGuideGallery,validateMeterProfiles,verifyMeterNumber,meterMatchLabel} from './meters.js?v=6f4643f27c83';
+import {assertMovementDate,previewMovement,billingCheckpoint,validateMovementEvents,movementReadingForDate} from './movements.js?v=6f4643f27c83';
+import {startMeterTaskPage} from './meter-task-page.js?v=6f4643f27c83';
 
 const app=document.querySelector('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m14-13a4 4 0 0 1 0 8m6 5v-2a4 4 0 0 0-3-3M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',meter:'M4 7h16v14H4ZM8 3h8v4H8Zm0 8h8m-8 5h2m4 0h2',settings:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',wallet:'M3 6h17v15H3Zm0 0V3h14v3m-1 6h5v5h-5Z',box:'M3 7 12 3l9 4v14H3Zm0 0 9 4 9-4M12 11v10'};
+const icons={
+  home:'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
+  people:'M15 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7m2 3a4 4 0 0 1 4 4v2',
+  meter:'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  wallet:'M20 6H5a2 2 0 0 1 0-4h13v4M3 4v14q0 2 2 2h15V6m1 4h-5a3 3 0 0 0 0 6h5zM16 13h.5',
+  settings:'M9 5V3h6v2l2 1 2-1 3 5-2 1v2l2 1-3 5-2-1-2 1v2H9v-2l-2-1-2 1-3-5 2-1v-2l-2-1 3-5 2 1 2-1ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  box:'M3 4h18v5H3z M5 9v11h14V9M10 13h4',
+  refresh:'M2 12a10 10 0 0 1 17-7l2 2m0-5v5h-5M22 12a10 10 0 0 1-17 7l-2-2m0 5v-5h5',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4',
+  menu:'M5 12h.2M12 12h.2M19 12h.2',
+};
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]||icons.home}"/></svg>`;
 const pages=[['people','people','人员进出','入住或搬出，按步骤办清楚。'],['accounts','wallet','个人账本','看每个人欠多少，实际到账后登记。'],['settings','settings','设置与记录','抄表指引、费率与备份。'],['monthly','box','原有月结明细','保留已确认月结与计算依据。'],['dashboard','home','首页','在住、欠款和待办，一眼看清。'],['residents','people','住户与入住','按实际入住日期，计算每一天。'],['readings','meter','拍表','按位置指引拍电表和气表，核对后交给管理方。'],['rates','settings','合同费率','按生效月份管理，保留历史依据。'],['payments','wallet','月度收款','每笔实际到账，都有清楚的记录。'],['history','box','历史结算','保留已确认总账，逐笔记录实际收款。'],['backup','box','本机数据','备份住户、结算和原始抄表照片。']];
 const workerMode=location.hash.startsWith('#/task');
 const cloud=createCloudClient({config:workerMode?{}:CLOUD_CONFIG,ocrProvider:'Anthropic'}),cloudWorkspace=createCloudWorkspace(cloud);
 let state,revision=0,month,editing=null,mode='cloud',busy=false,urls=[],renderToken=0,viewEpoch=0;
+let ledgerScope='all',ledgerQuery='',displayedHash=location.hash,approvedHash=null;
 let legacySelectedId=null,readingOcr=null,movement=null,accountSelected=null,ownerTasks=[],taskReview=null,taskLink='';
 let cloudUser=null,cloudChoices=[],cloudSelected=null,cloudSavedAt=null,cloudLoading=false,cloudError='';
 const cloudEnabled=Boolean(CLOUD_CONFIG.supabaseUrl&&CLOUD_CONFIG.supabasePublishableKey);
 const modeName=()=>mode==='cloud'?'云端数据':mode==='demo'?'示例数据':'本机数据';
 const pageLabel=(key,label)=>mode==='cloud'&&key==='backup'?'数据与备份':label;
-function clearPrivateView(){readingOcr?.session.clear();readingOcr=null;legacySelectedId=null;movement=null;accountSelected=null;ownerTasks=[];taskReview=null;taskLink='';clearTimeout(notice.timer);const noticeEl=document.querySelector('#notice');noticeEl.textContent='';noticeEl.className='';urls.forEach(URL.revokeObjectURL);urls=[];renderToken++;document.querySelector('#print-root').replaceChildren();}
+function clearPrivateView(){approvedHash=null;ledgerQuery='';ledgerScope='all';readingOcr?.session.clear();readingOcr=null;legacySelectedId=null;movement=null;accountSelected=null;ownerTasks=[];taskReview=null;taskLink='';clearTimeout(notice.timer);const noticeEl=document.querySelector('#notice');noticeEl.textContent='';noticeEl.className='';urls.forEach(URL.revokeObjectURL);urls=[];renderToken++;document.querySelector('#print-root').replaceChildren();}
 function readPhoto(key){return mode==='cloud'?cloudWorkspace.photo(key):getPhoto(key);}
 
 // The shared website always opens the authenticated cloud entry; demo/local require an explicit choice.
@@ -119,6 +130,101 @@ async function signOutCloud(){
   if(epoch===viewEpoch){render();notice('已退出云端登录');}
 }
 function releaseLabel(){const value=document.querySelector('meta[name="kochi-release"]')?.content;return value&&/^[a-f0-9]{12}$/.test(value)?'网页版本 '+value:'本机开发预览';}
+// Small architectural motif shared by the welcome page and dashboard.
+function cityscape(){
+  return `<svg class="cityscape" aria-hidden="true" viewBox="0 0 360 184" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="266" cy="63" r="44" fill="#ffcc78"/>
+    <path d="M37 67h42m66-38h43m-24 6h44m93 19h36" stroke="#f1faf0" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+    <path d="M0 180Q68 112 131 129T243 118T360 110V184H0" fill="#75b899"/>
+    <path d="M65 95V65l38-22 39 22v97H65" fill="#cfe9d5"/>
+    <path d="M102 43l40 22v97h-40z" fill="#94c2ab"/>
+    <path d="M57 69l46-28 47 28" stroke="#164e43" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M76 84h17v24H76zm0 38h17v24H76z" fill="#387a6a"/>
+    <path d="M137 163V56l54-30 52 30v107z" fill="#fff6dc"/>
+    <path d="M191 26l52 30v107h-52z" fill="#efd5a2"/>
+    <path d="M231 163V86l37-21 35 21v77" fill="#e1edcb"/>
+    <path d="M268 65l35 21v77h-35" fill="#adceaa"/>
+    <path d="M127 60l64-37 63 36m-29 30 43-25 43 26" stroke="#174c41" stroke-width="6" stroke-linejoin="round"/>
+    <g fill="#31695a"><path d="M153 69h22v24h-22zm0 38h22v24h-22zm52-38h22v24h-22zm0 38h22v24h-22zm-31 31h29v26h-29zm69-38h14v18h-14zm0 31h14v18h-14zm37-31h13v18h-13zm0 31h13v18h-13z"/></g>
+    <path d="M156 71h8v20h-8zm10 0h7v20h-7zm41 38h8v20h-8zm10 0h8v20h-8zm65-7h9v14h-9z" fill="#ffd47d"/>
+    <path d="M147 94h34m17 0h35m-86 38h34m17 0h35" stroke="#558673" stroke-width="4"/>
+    <path d="M7 175c40-35 77-15 119-14h195l39 11v12H0" fill="#418a72"/>
+    ${[[47,161,1],[115,172,.75],[317,166,.9],[339,177,.55]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) scale(${r})">
+      <path d="M0-82c-17 0-28 33-27 53 0 26 54 26 54-1C27-51 17-82 0-82" fill="#246756"/>
+      <path d="M0 1v-60m0 37-14-14m14 4 11-11" stroke="#143f35" stroke-width="3" stroke-linecap="round"/>
+    </g>`).join('')}
+    <path d="M177 162h22l37 22h-93z" fill="#f3deb5"/>
+    <path d="M27 180h77m133 0h61" stroke="#9cd7aa" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+const kochiBrand=()=>`<a class="brand" href="#/dashboard"><span class="brand-mark">${icon('home')}</span><span>Kochi<span class="brand-sub">宿舍管理</span></span></a>`;
+function headerTools(){
+  const cloudMode=mode==='cloud',name=cloudMode?cloudSelected?.name:state.homeName;
+  return `<header class="topbar">
+    <div class="workspace-name"><span class="tiny-brand">${icon('home')}</span><strong>${esc(name||'员工宿舍')}</strong>
+      <span class="source-tag ${mode}">${cloudMode?'云端':mode==='demo'?'示例':'本机'}</span>
+    </div>
+    <div class="top-actions">
+      ${cloudMode?`<button class="top-tool refresh" data-action="cloud-refresh" aria-label="刷新云端" title="刷新云端">${icon('refresh')}</button>`:''}
+      <a class="top-tool" href="#/settings" aria-label="设置">${icon('settings')}<span>设置</span></a>
+      <details class="account-menu">
+        <summary aria-label="账户与数据" title="账户与数据">${icon('menu')}</summary>
+        <div class="menu-panel">
+          <small>${esc(modeName())}</small>
+          <a href="#/backup">数据与备份</a>
+          ${cloudMode?`${cloudChoices.length>1?'<button data-action="open-cloud">切换宿舍</button>':''}<button data-action="cloud-sign-out">退出登录</button>`:`<button data-action="switch-mode">${mode==='demo'?'打开本机数据':'打开虚构示例'}</button><button data-action="open-cloud">返回正式云端</button>`}
+        </div>
+      </details>
+    </div>
+  </header>`;
+}
+function workspaceShell(view,title,content){
+  const advanced=['monthly','history','backup','rates','payments'].includes(view);
+  const titleText=({dashboard:'宿舍概览',monthly:'月结明细',residents:'人员进出',readings:'抄表与记录',settings:'设置与记录',backup:'数据与备份'})[view]||title;
+  const day=new Intl.DateTimeFormat('zh-CN',{timeZone:'Europe/Berlin',year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(new Date());
+  const nav=['dashboard','people','readings','accounts'].map(key=>pages.find(p=>p[0]===key)).map(([key,i,label])=>
+    `<a href="#/${key}" class="nav-item ${view===key?'active':''}" ${view===key?'aria-current="page"':''}>${icon(i)}<span>${pageLabel(key,label)}</span></a>`).join('');
+  return `<a class="skip" href="#main">跳到主要内容</a>
+    <aside class="sidebar">
+      ${kochiBrand()}
+      <nav aria-label="主要导航">${nav}</nav>
+      <div class="sidebar-bottom">
+        <a href="#/backup">${icon('box')}数据与备份</a>
+        <div class="sync-state"><span class="local-dot"></span>${mode==='cloud'?'已连接宿舍云端':'数据仅存本机'}</div>
+      </div>
+    </aside>
+    <div class="workspace">
+      ${headerTools()}
+      <main id="main" tabindex="-1" class="view-${view}">
+        ${mode==='cloud'?'':`<div class="mode-note">${mode==='demo'?'示例演练中 · 仅含虚构资料':'本机数据区 · 仅保存在当前浏览器'}<button data-action="open-cloud">返回云端</button></div>`}
+        ${advanced?'<a class="up-link" href="#/settings">← 设置与记录</a>':''}
+        ${view==='accounts'&&accountSelected?'':`<div class="page-heading">
+          <h1>${esc(titleText)}</h1>
+          ${view==='dashboard'?`<span class="current-day">${icon('calendar')}${esc(day)}</span>`:['monthly','payments'].includes(view)?monthControl():''}
+        </div>`}
+        ${content}
+        <footer>Kochi 宿舍管理<span>费用按已确认规则估分 · ${esc(releaseLabel())}</span></footer>
+      </main>
+    </div>`;
+}
+function loadVisiblePhotos(token){
+  for(const el of app.querySelectorAll('[data-photo]')){
+    if(el.dataset.requested||el.closest('details:not([open])'))continue;
+    el.dataset.requested='yes';
+    readPhoto(el.dataset.photo).then(blob=>{
+      if(token!==renderToken||!el.isConnected)return;
+      if(blob){const url=URL.createObjectURL(blob);urls.push(url);el.src=url;}
+      else el.alt='原照片缺失，请检查备份';
+    }).catch(error=>{
+      if(token!==renderToken||!el.isConnected)return;
+      if(mode==='cloud'&&authGateCodes.has(error.code)){gateFailure(error);render();}
+      else el.alt='照片读取失败，请刷新核对登录状态';
+    });
+  }
+}
+app.addEventListener('toggle',event=>{
+  if(!workerMode&&event.target.open&&event.target.querySelector?.('[data-photo]'))loadVisiblePhotos(renderToken);
+},true);
 function renderCloudGate(){
   clearPrivateView();
   let body;
@@ -128,30 +234,50 @@ function renderCloudGate(){
   else if(cloudUser)body=note('当前账号尚未开通宿舍访问。请由管理方添加成员权限后，再刷新连接。','warning');
   else body='<form id="cloud-login-form">'+field('管理方邮箱','email','','email','required autocomplete="username"')+field('密码','password','','password','required autocomplete="current-password"')+'<button type="submit" class="button primary">登录宿舍云端</button></form><p class="muted">仅已开通的管理方账号可访问，不提供公开注册。</p>';
   const account=cloud.hasSession()?'<button class="text-button" data-action="cloud-refresh">刷新连接</button><button class="text-button" data-action="cloud-sign-out">退出登录</button>':'';
-  app.innerHTML='<main class="cloud-gate" id="main"><section class="panel cloud-login"><a class="brand" href="#/dashboard"><span class="brand-mark">'+icon('home')+'</span><span>Kochi<span class="brand-sub">宿舍管理</span></span></a><div class="eyebrow">KOCHI DORM / CLOUD</div><h1>宿舍管理登录</h1><p>正式管理入口。登录后选择宿舍，在你的设备之间使用同一份记录。</p>'+ (cloudError?'<div class="callout warning" role="alert">'+esc(cloudError)+'</div>':'')+body+'<div class="cloud-gate-actions">'+account+'<details class="other-data"><summary>示例与本机数据入口</summary><div><button class="text-button" data-action="open-demo">打开虚构示例</button><button class="text-button" data-action="open-local">打开本机数据</button></div></details></div><small>示例、本机与云端数据相互独立。拍表识别仅在云端登录后可用，采用后仍须人工核对。</small><p class="muted" aria-label="网页版本">'+esc(releaseLabel())+'</p></section></main>';
+  app.innerHTML=`<main class="cloud-gate" id="main">
+    <div class="login-layout">
+      <section class="login-art">${kochiBrand()}${cityscape()}</section>
+      <section class="panel cloud-login">
+        <h1>${cloudUser&&cloudChoices.length?'选择宿舍':'宿舍管理登录'}</h1>
+        <p>${cloudUser?'选择本次要管理的数据区。':'使用管理方账号，查看住户和账本。'}</p>
+        ${cloudError?`<div class="callout warning" role="alert">${esc(cloudError)}</div>`:''}
+        ${body}
+        <div class="cloud-gate-actions">${account}
+          <details class="other-data"><summary>示例与本机数据入口</summary>
+            <div><button class="text-button" data-action="open-demo">打开虚构示例</button><button class="text-button" data-action="open-local">打开本机数据</button></div>
+            <small>示例、本机与云端数据相互独立。拍表识别仅在云端登录后可用，采用后仍须人工核对。</small>
+          </details>
+        </div>
+      </section>
+    </div>
+    <small class="version-note" aria-label="网页版本">${esc(releaseLabel())}</small>
+  </main>`;
 }
 function displayResult(){try{assertMonthOutsideLegacy(state,month);if(state.legacySettlements?.length&&!state.legacyOccupancyReviewedAt)throw new Error('历史人员当前入住状态尚待复核，请先在住户与入住核对并确认。');const b=bill();if(b)return {result:b.result,confirmed:true};return {result:calculateMonth({...state,month}),confirmed:false};}catch(e){return {error:e.message};}}
 function monthControl(){const first=legacyNextMonth(state);return `<div class="month-picker"><button class="icon-button" data-action="prev" aria-label="上一个月" ${first&&month<=first?'disabled':''}>‹</button><label><span class="sr-only">结算月份</span><input id="month" type="month" value="${month}" ${first?`min="${first}"`:''} aria-label="结算月份"></label><button class="icon-button" data-action="next" aria-label="下一个月">›</button></div>`;}
 function render(){
+  displayedHash=location.hash;
   readingOcr?.session.clear();readingOcr=null;
   if(mode==='cloud'&&!state){renderCloudGate();return;}
   urls.forEach(URL.revokeObjectURL);urls=[];const token=++renderToken;
-  const [view,,baseTitle,subtitle]=current(),title=pageLabel(view,baseTitle);
-  app.innerHTML=`<a class="skip" href="#main">跳到主要内容</a><aside class="sidebar"><a class="brand" href="#/dashboard"><span class="brand-mark">${icon('home')}</span><span>Kochi<span class="brand-sub">宿舍管理</span></span></a><div class="workspace-label">${mode==='cloud'?'住宿管理 / 云端':'住宿管理 / 本机预览'}</div><nav aria-label="主要导航">${['dashboard','people','readings','accounts'].map(key=>pages.find(p=>p[0]===key)).map(([key,i,label])=>`<a href="#/${key}" class="nav-item ${view===key?'active':''}" ${view===key?'aria-current="page"':''}>${icon(i)}<span>${pageLabel(key,label)}</span>${key==='dashboard'?'<span class="nav-dot"></span>':''}</a>`).join('')}</nav><div class="sidebar-bottom"><div class="local-dot"></div><div>${mode==='cloud'?'<strong>已连接宿舍云端</strong><p>定期导出完整备份</p>':'<strong>数据仅存本机</strong><p>未连接云端数据库</p>'}</div></div></aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Kochi 宿舍 <span>/</span> ${title}</span><div class="top-actions"><a class="text-button" href="#/settings">设置</a>${badge(modeName(),mode==='demo'?'amber':'green')}${mode!=='cloud'?'<button class="text-button" data-action="switch-mode">切换本机 / 示例</button>':''}${mode==='cloud'?'<button class="text-button" data-action="cloud-refresh">刷新云端</button>'+(cloudChoices.length>1?'<button class="text-button" data-action="open-cloud">切换宿舍</button>':'')+'<button class="text-button" data-action="cloud-sign-out">退出登录</button>':'<button class="text-button" data-action="open-cloud">返回正式云端</button>'}<span class="avatar" aria-label="管理方">宿</span></div></header><main id="main" tabindex="-1"><div class="page-heading"><div><div class="eyebrow">KOCHI DORM / ${mode==='cloud'?'CLOUD':mode==='demo'?'DEMO':'LOCAL'}</div><h1>${title}</h1><p>${subtitle}</p></div>${['monthly','payments'].includes(view)?monthControl():''}</div><div class="mode-banner ${mode==='demo'?'demo':'local'}"><span>${mode==='demo'?'<strong>示例演练中</strong> · 人员和表数均为虚构，仅用于体验完整流程。':mode==='cloud'?'<strong>云端数据区</strong> · '+esc(cloudSelected?.name||'宿舍')+'；修改保存后可在其他设备登录读取。':'<strong>本机数据区</strong> · 仅保存在当前浏览器，不会自动同步到其他设备。'}</span><a href="#/backup">备份与数据说明 ↗</a></div>${({dashboard:()=>homeView(state),people:peoplePage,accounts:()=>accountsView(state,accountSelected),settings:()=>settingsView(state),monthly:dashboard,residents:peoplePage,readings:readingsPage,rates:rates,payments:payments,history:history,backup:backup}[view])()}<footer>KOCHI DORM <span>${mode==='cloud'?'云端记录':'本机预览'} · 费用按已确认规则估分 · 定期导出备份 · ${esc(releaseLabel())}</span></footer></main></div>`;
+  const [view,,baseTitle]=current(),title=pageLabel(view,baseTitle);
+  const views={dashboard:()=>homeView(state,cityscape()),people:peoplePage,accounts:()=>accountsView(state,accountSelected,{scope:ledgerScope,query:ledgerQuery}),settings:()=>settingsView(state),monthly:dashboard,residents:peoplePage,readings:readingsPage,rates,payments,history,backup};
+  app.innerHTML=workspaceShell(view,title,views[view]());
+  if(view==='accounts'&&!accountSelected)applyAccountFilter();
   if((view==='readings'||view==='people'&&movement?.stage==='reading')&&!taskReview)setupMeterOcr(token);
   if(view==='readings'||view==='people'&&movement?.stage==='reading')setupOwnerTasks(token);
-  for(const el of app.querySelectorAll('[data-photo]'))readPhoto(el.dataset.photo).then(blob=>{if(blob&&token===renderToken&&el.isConnected){const url=URL.createObjectURL(blob);urls.push(url);el.src=url;}else if(!blob&&token===renderToken&&el.isConnected){el.alt='原照片缺失，请检查备份';}}).catch(error=>{if(token!==renderToken||!el.isConnected)return;if(mode==='cloud'&&authGateCodes.has(error.code)){gateFailure(error);render();}else el.alt='照片读取失败，请刷新核对登录状态';});
+  loadVisiblePhotos(token);
 }
 function meterGuide(kind){
  const p=state.meterProfiles?.[kind];
  return `<div class="meter-guide"><strong>${kind==='electric'?'电表':'气表'} · 表号 ${esc(p?.number||'待确认')}</strong>
    ${p?.location?'<p>'+esc(p.location)+'</p>':''}${p?.hint?'<p>'+esc(p.hint)+'</p>':''}
    ${p?.photos?.length?`<details class="simple-details"><summary>查看找表路线（${p.photos.length} 张图）</summary>${meterGuideGallery(p)}</details>`:''}
-   <small>拍清表号、累计数字和单位。表号不匹配时不自动采用。</small></div>`;
+   </div>`;
 }
 function readingsPage(){
  if(taskReview)return taskReviewView();
- return readings()+ownerTasksView();
+ return readings();
 }
 function movementDraft({kind,date,stayId,personId,name}){
  assertMovementDate(state,date);
@@ -187,19 +313,59 @@ function peoplePage(){
   </section>${same?'':readingsPage()}`;
  }
  const preview=movement.preview,next=preview.state,settled=(next.intervalBills||[]).find(b=>b.id===preview.settlementId),accounts=accountSummary(next),focus=accounts.find(a=>a.id===preview.personId);
+ const reading=movementReadingForDate(next,movement.date);
+ const ongoing=movement.kind==='out'?(next.recurringFees||[]).filter(f=>f.personId===preview.personId&&!isFeeVoided(next,'recurring',f.id)&&(!f.end||f.end>movement.date.slice(0,7))):[];
+ const reviewSummary=`<div class="movement-meter-pair"><div><span>电表累计</span><strong>${esc(reading.electric)} kWh</strong></div><div><span>气表累计</span><strong>${esc(reading.gas)} m³</strong></div></div>
+   ${ongoing.length?note('<strong>搬出后固定月费不会自动停收</strong><ul>'+ongoing.map(f=>`<li>${esc(f.label)} · ${euros(f.cents)} / 月 · ${esc(f.start)} 起${f.end?'至 '+esc(f.end):''}</li>`).join('')+'</ul>如需停收，请在个人账本中设置最后收费月。','warning'):''}`;
  const message=preview.reason==='baseline'?'这是起始抄表，建立基准，不产生之前的费用。':preview.reason==='covered'?'这个日期已在原有结算范围内，不重复收费。':preview.reason==='same-day'?'今天已结算过，本次共用表数，不再次计费。':'本次费用只算上一结算点之后，到本次抄表当天。';
- return `<div class="simple-page"><section class="simple-panel"><div class="simple-step-title"><span>3 / 3</span><h2>核对这段费用</h2></div><p>${esc(movement.name||focus?.name)} · ${movement.kind==='out'?'搬出':'入住'} ${esc(movement.date)}</p>${note(message)}${settled?`<p>${esc(settled.coverageStart)} 至 ${esc(settled.coverageEnd)} · 电 ${esc(Number(settled.result.electricKwh.toFixed(4)))} kWh · 气 ${esc(Number(settled.result.gasM3.toFixed(4)))} m³</p><div class="table-scroll"><table><thead><tr><th>本段在住人员</th><th>这次新增费用</th><th>累计未收</th></tr></thead><tbody>${settled.result.rows.map(row=>`<tr><td>${esc(row.name)}</td><td>${euros(row.total)}</td><td>${row.id==='__owner'?'管理方承担':euros(accounts.find(a=>a.id===row.id)?.balanceCents||0)}</td></tr>`).join('')}</tbody></table></div><details><summary>查看费用明细与估算说明</summary>${settled.result.rows.map(row=>'<p><strong>'+esc(row.name)+'</strong> '+FEES.map(([k,l])=>esc(l)+' '+euros(row[k])).join(' · ')+'</p>').join('')}${settled.result.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')}</details>`:''}${movement.kind==='out'&&focus?`<div class="simple-checkout-balance"><span>搬出时此人全部待收</span><strong>${euros(focus.balanceCents)}</strong><p>含原有未付费用。下一步登记真正收到的钱；办理搬出不会自动清零。</p></div>`:''}<form id="movement-confirm-form">${check('reviewed','我已核对人员、实际日期、两只表及本次全员费用。')}<div class="simple-actions"><button class="button primary" type="submit">${movement.kind==='out'?'确认结算与搬出，下一步收款':'确认结算与入住'}</button><button class="button secondary" type="button" data-action="movement-back">返回修改</button></div></form></section></div>`;
+ return `<div class="simple-page"><section class="simple-panel"><div class="simple-step-title"><span>3 / 3</span><h2>核对这段费用</h2></div><p>${esc(movement.name||focus?.name)} · ${movement.kind==='out'?'搬出':'入住'} ${esc(movement.date)}</p>${reviewSummary}${note(message)}${settled?`<p>${esc(settled.coverageStart)} 至 ${esc(settled.coverageEnd)} · 电 ${esc(Number(settled.result.electricKwh.toFixed(4)))} kWh · 气 ${esc(Number(settled.result.gasM3.toFixed(4)))} m³</p><div class="table-scroll"><table><thead><tr><th>本段在住人员</th><th>这次新增费用</th><th>累计未收</th></tr></thead><tbody>${settled.result.rows.map(row=>`<tr><td>${esc(row.name)}</td><td>${euros(row.total)}</td><td>${row.id==='__owner'?'管理方承担':euros(accounts.find(a=>a.id===row.id)?.balanceCents||0)}</td></tr>`).join('')}</tbody></table></div><details><summary>查看费用明细与估算说明</summary>${settled.result.rows.map(row=>'<p><strong>'+esc(row.name)+'</strong> '+FEES.map(([k,l])=>esc(l)+' '+euros(row[k])).join(' · ')+'</p>').join('')}${settled.result.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')}</details>`:''}${movement.kind==='out'&&focus?`<div class="simple-checkout-balance"><span>搬出时此人全部待收</span><strong>${euros(focus.balanceCents)}</strong><p>含原有未付费用。办理搬出不会自动清零，实际到账后再登记收款。</p></div>`:''}<form id="movement-confirm-form">${check('reviewed','我已核对人员、实际日期、两只表及本次全员费用。')}<div class="simple-actions"><button class="button primary" type="submit">${movement.kind==='out'?'确认结算与搬出':'确认结算与入住'}</button><button class="button secondary" type="button" data-action="movement-back">返回修改</button></div></form></section></div>`;
+}
+function taskLinkMatches(id){
+ return Boolean(id&&taskLink.includes('#/task/'+id+'/'));
 }
 function ownerTasksView(){
- if(mode!=='cloud')return '<section class="simple-panel"><h2>请住户拍表</h2><p>代抄任务仅在正式云端可用。当前是示例或本机数据区。</p></section>';
- if(!CLOUD_CONFIG.meterTasksEnabled)return '<section class="simple-panel"><details><summary>让住户帮忙拍表</summary><p>受限拍表链接已准备，等待管理方确认开通。你仍可自行拍表或手工录入。</p></details></section>';
+ if(!CLOUD_CONFIG.meterTasksEnabled)return '';
+ return `<section class="simple-panel delegate-panel">${taskDetails(Boolean(taskLink))}</section>`;
+}
+function taskDetails(isOpen){
  const ready=METER_KINDS.every(k=>state.meterProfiles?.[k]?.number?.trim()&&state.meterProfiles?.[k]?.location?.trim());
- return `<section class="simple-panel"><details class="delegate-details"><summary>让住户帮忙拍表</summary><p>住户只看找表指引和表号；交回的资料由你核对，不会看到人员和欠款。</p>${!ready?'<p><a href="#/settings">先补齐两只表的表号和位置</a>，再生成限时链接。</p>':''}<button class="button secondary" data-action="task-create" ${ready?'':'disabled'}>创建24小时拍表链接</button>${taskLink?`<label class="field"><span>本次链接（请只发给拍表人）</span><input readonly value="${esc(taskLink)}"></label><p>复制此链接后只交给本次拍表人。你可以随时撤销；只允许提交一次。</p>`:''}<div class="owner-tasks" aria-live="polite"><p>正在读取任务…</p></div></details></section>`;
+ return `<details class="delegate-details"${isOpen?' open':''}>
+   <summary>让住户帮忙拍表 <span class="task-count"></span></summary>
+   <p>住户只看找表指引和表号。交回资料由你核对，住户看不到人员和欠款。</p>
+   ${!ready?'<p><a href="#/settings">先补齐两只表的表号和位置</a>，再生成限时链接。</p>':''}
+   ${taskLink?`<div class="task-share"><label class="field"><span>本次拍表链接</span><input readonly value="${esc(taskLink)}"></label>
+     <button type="button" class="button primary" data-action="task-copy">复制链接</button>
+     <small>只发给本次拍表人，24 小时内可提交一次。请在刷新或退出前复制。</small></div>`:''}
+   <div class="delegate-actions"><button type="button" class="button secondary" data-action="task-create" ${ready?'':'disabled'}>${taskLink?'另建拍表链接':'创建24小时拍表链接'}</button>
+   <button type="button" class="text-button" data-action="task-refresh">刷新任务</button></div>
+   <div class="owner-tasks" aria-live="polite"><p>正在读取任务…</p></div>
+ </details>`;
+}
+function refreshTaskPanel(){
+ const panel=document.querySelector('.delegate-panel');if(!panel)return;
+ panel.innerHTML=taskDetails(true);void setupOwnerTasks(renderToken);
+}
+function taskRow(t){
+ const status={open:'等待拍表',submitted:'已提交，待你核对',adopted:'已采用',revoked:'已撤销',expired:'已过期'}[t.status];
+ return `<article class="simple-task-row"><div><strong>${esc(t.date)} · ${esc(t.id.slice(-6))}</strong><p>${status}${taskLinkMatches(t.id)?' · 本次链接':''}</p></div>
+    ${t.status==='submitted'?'<button type="button" class="button primary" data-action="task-review" data-id="'+esc(t.id)+'">核对资料</button>':''}
+    ${['open','submitted'].includes(t.status)?'<button type="button" class="text-button danger" data-action="task-revoke" data-id="'+esc(t.id)+'">撤销</button>':''}
+  </article>`;
 }
 async function setupOwnerTasks(token){
  const container=document.querySelector('.owner-tasks');if(!container||mode!=='cloud'||!CLOUD_CONFIG.meterTasksEnabled)return;
- try{const result=await cloudWorkspace.meterTasks();if(token!==renderToken||!container.isConnected)return;ownerTasks=result.tasks;container.innerHTML=ownerTasks.length?ownerTasks.map(t=>`<article class="simple-task-row"><div><strong>${esc(t.date)} 抄表</strong><p>${esc({open:'等待拍表',submitted:'已提交，待你核对',adopted:'已采用',revoked:'已撤销',expired:'已过期'}[t.status]||'待刷新')}</p></div>${t.status==='submitted'?'<button class="button primary" data-action="task-review" data-id="'+esc(t.id)+'">核对资料</button>':''}${['open','submitted'].includes(t.status)?'<button class="text-button" data-action="task-revoke" data-id="'+esc(t.id)+'">撤销</button>':''}</article>`).join(''):'<p>还没有代抄任务。</p>';}
- catch(error){if(token!==renderToken||!container.isConnected)return;container.textContent=error.code==='AUTH_REQUIRED'?'请重新登录后读取拍表任务。':error.message||'任务暂时未能读取，可继续自己拍表。';}
+ try{
+   const result=await cloudWorkspace.meterTasks();if(token!==renderToken||!container.isConnected)return;
+   ownerTasks=result.tasks;
+   const pending=ownerTasks.filter(t=>t.status==='submitted'),open=ownerTasks.filter(t=>t.status==='open'),older=ownerTasks.filter(t=>!['open','submitted'].includes(t.status));
+   if(taskLink&&ownerTasks.some(t=>taskLinkMatches(t.id)&&t.status!=='open')){
+     taskLink='';container.closest('details').querySelector('.task-share')?.remove();
+     container.closest('details').querySelector('[data-action="task-create"]').textContent='创建24小时拍表链接';
+   }
+   const label=container.closest('details').querySelector('.task-count');
+   label.textContent=[pending.length?pending.length+' 待核对':'',open.length?open.length+' 等待拍表':''].filter(Boolean).join(' · ');
+   container.innerHTML=ownerTasks.length?[...pending,...open].map(taskRow).join('')+(older.length?`<details class="simple-details"><summary>历史任务（${older.length}）</summary>${older.map(taskRow).join('')}</details>`:''):'<p>还没有代抄任务。</p>';
+ }catch(error){if(token!==renderToken||!container.isConnected)return;container.textContent=error.code==='AUTH_REQUIRED'?'请重新登录后读取拍表任务。':error.message||'任务暂时未能读取，可继续自己拍表。';}
 }
 function taskReviewView(){
  const t=taskReview,s=t.submission;if(!s)return '<p>待审核资料已变化，请刷新任务列表。</p>';
@@ -233,7 +399,7 @@ function history(){
   if(!settlement)return '<section class="panel">'+empty('尚无导入的历史结算','已确认历史总账单独保留，不拆成每月用量，也不会自动导入示例或本机资料。')+'</section>';
   const paid=settlement.payments.reduce((sum,p)=>sum+p.cents,0),unpaid=settlement.rows.filter(row=>row.totalCents>legacyPaidFor(settlement,row.id));
   const end=settlement.meter.end;
-  return `<div class="history-heading"><div><span class="eyebrow">HISTORICAL AGREEMENT</span><h2>${esc(settlement.title)}</h2><p>${esc(settlement.periodStart)} 至 ${esc(settlement.periodEnd)} · 已导入固定应收</p></div>${settlements.length>1?`<label class="field"><span>历史结算范围</span><select id="legacy-settlement">${settlements.map(item=>option(item.id,item.title,item.id===settlement.id)).join('')}</select></label>`:''}<button class="button secondary" data-action="print-legacy">打印历史签字单 ↗</button></div>${note('<strong>历史约定总账，不是逐月实际用量。</strong> 应收按已确认结果固定保留，不随当前费率变动；只有实际到账才登记收款，签字不代表付款。','warning')}<div class="stats three"><div class="stat"><span>历史固定应收</span><strong>${euros(settlement.totalCents)}</strong><small>${settlement.rows.length} 位历史结算人员</small></div><div class="stat"><span>已登记实收</span><strong>${euros(paid)}</strong><small>${settlement.payments.length} 笔实际收款</small></div><div class="stat"><span>历史尚待收款</span><strong class="accent">${euros(settlement.totalCents-paid)}</strong><small>签字不自动记为付款</small></div></div><div class="content-grid"><section class="panel"><div class="panel-heading"><div><h2>逐人历史结算</h2><p>固定金额 · 不重新分配费用</p></div>${badge(settlement.includeNk?'包含NK':'不含Nebenkosten')}</div><div class="history-people">${settlement.rows.map(row=>{const received=legacyPaidFor(settlement,row.id);return `<article class="history-person"><div class="history-person-heading"><h3>${esc(row.name)}</h3>${badge(received===row.totalCents?'已结清':'待收 '+euros(row.totalCents-received),received===row.totalCents?'green':'amber')}</div><p>历史入住 ${esc(row.stayStart)} · 结算至 ${esc(row.settledThrough)} · ${row.months}个月</p><dl><div><dt>固定应收</dt><dd>${euros(row.totalCents)}</dd></div><div><dt>实际已收</dt><dd>${euros(received)}</dd></div><div><dt>尚待收款</dt><dd>${euros(row.totalCents-received)}</dd></div></dl><small>${state.legacyOccupancyReviewedAt?'当前状态已复核；以“住户与入住”日期为准。':'当前居住状态待确认；历史结算截止不代表退房。'}</small></article>`;}).join('')}</div><div class="panel-heading border-top"><div><h2>历史逐笔收款</h2><p>仅登记实际到账，支持分次收款</p></div></div>${settlement.payments.length?`<div class="table-scroll"><table><thead><tr><th>日期 / 人员</th><th>方式 / 备注</th><th>实际金额</th></tr></thead><tbody>${[...settlement.payments].reverse().map(p=>`<tr><td>${esc(p.date)}<small>${esc(settlement.rows.find(row=>row.id===p.personId)?.name)}</small></td><td>${esc(p.method)}<small>${esc(p.note)}</small></td><td>${euros(p.cents)}</td></tr>`).join('')}</tbody></table></div>`:empty('尚无历史收款记录','导入结算与签字不会自动生成付款。')}</section><section class="panel form-panel" id="editor"><h2>登记历史实际收款</h2>${unpaid.length?`<form id="legacy-payment-form"><label class="field"><span>付款人员</span><select name="personId" required><option value="">请选择人员</option>${unpaid.map(row=>option(row.id,row.name+' · 待收 '+euros(row.totalCents-legacyPaidFor(settlement,row.id)),false)).join('')}</select></label>${field('本次实收（€）','value','','number','required min="0.01" step="0.01" inputmode="decimal"')}${field('实际收款日期','date',today(),'date',`required max="${today()}"`)}<label class="field"><span>收款方式</span><select name="method"><option>现金</option><option>银行转账</option><option>其他</option></select></label>${field('备注（可选）','note','','text','maxlength="300"')}${note('只登记已核实到账，不能超收，也不能用签字代替付款。')}<div class="duplicate-alert" role="alert" hidden></div><label class="simple-checkbox"><input type="checkbox" name="received" required><span>我已核实这笔钱实际到账。</span></label><button type="submit" class="button primary">保存历史收款</button></form>`:note('该历史结算的应收均已登记收齐。','success')}</section></div><section class="panel history-basis"><h2>保留的历史依据</h2><p>区间 ${esc(settlement.periodStart)} 至 ${esc(settlement.periodEnd)}；不编造中间月份读数。</p><div class="history-meter"><div><strong>期初归属 ${esc(settlement.meter.start.period)}</strong><p>电 ${esc(settlement.meter.start.electric)} kWh · 燃气 ${esc(settlement.meter.start.gas)} m³</p></div><div><strong>期末归属 ${esc(end.period)}</strong><p>实际抄表 ${esc(end.actual)} · 电 ${esc(end.electric)} kWh · 燃气 ${esc(end.gas)} m³</p></div></div>${settlement.notes.map(text=>'<p class="muted">'+esc(text)+'</p>').join('')}<p>导入登记时间：${esc(new Date(settlement.confirmedAt).toLocaleString('zh-CN',{timeZone:'Europe/Berlin'}))}。不是原始签字或付款时间。</p><p>正常月结起点：${esc(legacyNextMonth(state))}。</p><a class="inline-link" href="#/residents">核对当前住户与入住 →</a></section>${occupancyReview()}`;
+  return `<div class="history-heading"><div><span class="eyebrow">HISTORICAL AGREEMENT</span><h2>${esc(settlement.title)}</h2><p>${esc(settlement.periodStart)} 至 ${esc(settlement.periodEnd)} · 已导入固定应收</p></div>${settlements.length>1?`<label class="field"><span>历史结算范围</span><select id="legacy-settlement">${settlements.map(item=>option(item.id,item.title,item.id===settlement.id)).join('')}</select></label>`:''}<button class="button secondary" data-action="print-legacy">打印历史签字单 ↗</button></div>${note('<strong>历史约定总账，不是逐月实际用量。</strong> 应收按已确认结果固定保留，不随当前费率变动；只有实际到账才登记收款，签字不代表付款。','warning')}<div class="stats three"><div class="stat"><span>历史固定应收</span><strong>${euros(settlement.totalCents)}</strong><small>${settlement.rows.length} 位历史结算人员</small></div><div class="stat"><span>已登记实收</span><strong>${euros(paid)}</strong><small>${settlement.payments.length} 笔实际收款</small></div><div class="stat"><span>历史尚待收款</span><strong class="accent">${euros(settlement.totalCents-paid)}</strong><small>签字不自动记为付款</small></div></div><div class="content-grid"><section class="panel"><div class="panel-heading"><div><h2>逐人历史结算</h2><p>固定金额 · 不重新分配费用</p></div>${badge(settlement.includeNk?'包含NK':'不含Nebenkosten')}</div><div class="history-people">${settlement.rows.map(row=>{const received=legacyPaidFor(settlement,row.id);return `<article class="history-person"><div class="history-person-heading"><h3>${esc(row.name)}</h3>${badge(received===row.totalCents?'已结清':'待收 '+euros(row.totalCents-received),received===row.totalCents?'green':'amber')}</div><p>历史入住 ${esc(row.stayStart)} · 结算至 ${esc(row.settledThrough)} · ${row.months}个月</p><dl><div><dt>固定应收</dt><dd>${euros(row.totalCents)}</dd></div><div><dt>实际已收</dt><dd>${euros(received)}</dd></div><div><dt>尚待收款</dt><dd>${euros(row.totalCents-received)}</dd></div></dl><small>${state.legacyOccupancyReviewedAt?'当前状态已复核；以“住户与入住”日期为准。':'当前居住状态待确认；历史结算截止不代表退房。'}</small></article>`;}).join('')}</div><div class="panel-heading border-top"><div><h2>历史逐笔收款</h2><p>仅登记实际到账，支持分次收款</p></div></div>${settlement.payments.length?`<div class="table-scroll"><table><thead><tr><th>日期 / 人员</th><th>方式 / 备注</th><th>实际金额</th></tr></thead><tbody>${[...settlement.payments].reverse().map(p=>`<tr><td>${esc(p.date)}<small>${esc(settlement.rows.find(row=>row.id===p.personId)?.name)}</small></td><td>${esc(p.method)}<small>${esc(p.note)}</small></td><td>${euros(p.cents)}</td></tr>`).join('')}</tbody></table></div>`:empty('尚无历史收款记录','导入结算与签字不会自动生成付款。')}</section><section class="panel form-panel" id="editor"><h2>登记历史实际收款</h2>${unpaid.length?`<form id="legacy-payment-form"><label class="field"><span>付款人员</span><select name="personId" required><option value="">请选择人员</option>${unpaid.map(row=>option(row.id,row.name+' · 待收 '+euros(row.totalCents-legacyPaidFor(settlement,row.id)),false)).join('')}</select></label>${field('本次实收（€）','value','','number','required min="0.01" step="0.01" inputmode="decimal"')}${field('实际收款日期','date',today(),'date',`required max="${today()}"`)}<label class="field"><span>收款方式</span><select name="method" required><option value="">请选择方式</option><option>现金</option><option>银行转账</option><option>其他</option></select></label>${field('备注（可选）','note','','text','maxlength="300"')}${note('只登记已核实到账，不能超收，也不能用签字代替付款。')}<div class="duplicate-alert" role="alert" hidden></div><label class="simple-checkbox"><input type="checkbox" name="received" required><span>我已核实这笔钱实际到账。</span></label><button type="submit" class="button primary">保存历史收款</button></form>`:note('该历史结算的应收均已登记收齐。','success')}</section></div><section class="panel history-basis"><h2>保留的历史依据</h2><p>区间 ${esc(settlement.periodStart)} 至 ${esc(settlement.periodEnd)}；不编造中间月份读数。</p><div class="history-meter"><div><strong>期初归属 ${esc(settlement.meter.start.period)}</strong><p>电 ${esc(settlement.meter.start.electric)} kWh · 燃气 ${esc(settlement.meter.start.gas)} m³</p></div><div><strong>期末归属 ${esc(end.period)}</strong><p>实际抄表 ${esc(end.actual)} · 电 ${esc(end.electric)} kWh · 燃气 ${esc(end.gas)} m³</p></div></div>${settlement.notes.map(text=>'<p class="muted">'+esc(text)+'</p>').join('')}<p>导入登记时间：${esc(new Date(settlement.confirmedAt).toLocaleString('zh-CN',{timeZone:'Europe/Berlin'}))}。不是原始签字或付款时间。</p><p>正常月结起点：${esc(legacyNextMonth(state))}。</p><a class="inline-link" href="#/residents">核对当前住户与入住 →</a></section>${occupancyReview()}`;
 }
 function printLegacy(openDialog=true){
   const settlement=legacySettlement();if(!settlement)throw new Error('尚无可打印的历史结算。');
@@ -269,20 +435,28 @@ function readingHistory(){
   </details>`;
 }
 function readings(){
-  const moving=movement?.stage==='reading',r=(!moving&&state.readings.find(x=>x.id===editing))||{};
+  const moving=movement?.stage==='reading',r=(moving?movement.draft:state.readings.find(x=>x.id===editing))||{};
   const locked=Boolean(r.id&&state.legacySettlements?.some(item=>item.meter.end.id===r.id));
   const actual=r.actual||movement?.date||today();
   return `<div class="content-grid simple-reading-grid">
     ${moving?'':readingHistory()}
+    ${mode==='cloud'?ownerTasksView():''}
     <section class="panel form-panel" id="editor">
-    <h2>${r.id?'核对抄表记录':moving?'本次表数':'添加抄表记录'}</h2>
+    <div class="meter-entry-heading"><h2>${r.id?'核对抄表记录':moving?'本次表数':'添加抄表记录'}</h2>
+      ${locked?'':'<button type="button" class="button secondary" data-action="manual-reading">手动填表数</button>'}
+    </div>
     ${locked?note('此记录是历史结算保留的期末基准。表数与日期已固定，可补充原照片和备注；照片仍需人工核对。'):''}
     <form id="reading-form" data-meter-locked="${locked?'true':'false'}">
     <input name="id" type="hidden" value="${esc(r.id||'')}">
     ${r.id?field('结算归属日期','period',r.period,'date','required'+(locked?' readonly':'')):'<input type="hidden" name="period" value="'+esc(actual)+'">'}
     ${field(r.id?'实际抄表日期':'本次抄表日期','actual',actual,'date',locked||moving?'required readonly':`required max="${today()}"`)}
     ${moving?'':`<div id="reading-date-hint" aria-live="polite">${readingDateHint(r.period||actual,r.id)}</div>`}
-    <div class="meter-capture-grid">${['electric','gas'].map((key,i)=>`<div class="meter-capture-slot">${meterGuide(key)}<label class="field upload"><span><b class="meter-step">${i+1}</b> ${i?'气表 · m³':'电表 · kWh'}</span><span class="upload-label">＋ 上传${i?'气':'电'}表照片（相册/文件）</span><input type="file" name="${key}Photo" accept="image/jpeg,image/png,image/webp,image/gif" ><span class="upload-preview"></span></label><button type="button" class="button secondary" data-action="meter-camera" data-id="${key}">现场拍照</button>${photo(r[key+'Photo'],i?'已保存燃气照片':'已保存电表照片')}</div>`).join('')}</div>${locked?'':`<section class="meter-ocr" aria-label="AI抄表识别"><div class="meter-ocr-heading"><strong>AI识别两张表</strong>${badge('核对后才保存')}</div><p class="muted">${mode==='cloud'?'点击识别后，将本次选定的电表和气表照片副本发送给 Anthropic（Claude）提取读数。先快速识别，读不清时自动加强复核一次；按API用量计费。不会发送住户或费用；原图仅在点击保存后存入当前宿舍私有存储。':'AI识别仅云端登录后可用。当前照片仅在点击保存后存入本机浏览器，仍可手工输入和核对。'}</p><button type="button" class="button secondary" data-action="meter-ocr" disabled>AI识别两张表</button>${mode==='cloud'?'<details class="ocr-diagnostics"><summary>识别有问题？</summary><button type="button" class="text-button" data-action="meter-ocr-check">检查AI服务（不传照片）</button></details>':''}<p class="meter-ocr-status" role="status" aria-live="polite">${mode==='cloud'?'正在检查AI识别服务…':'AI识别仅云端登录后可用，仍可手工录入。'}</p><div class="meter-ocr-results"></div></section>`}<div class="two-fields">${field('电表累计数（kWh）','electric',r.electric,'number','required min="0" max="1000000000" step="any" inputmode="decimal"'+(locked?' readonly':''))}${field('燃气累计数（m³）','gas',r.gas,'number','required min="0" max="1000000000" step="any" inputmode="decimal"'+(locked?' readonly':''))}</div><small class="muted">支持 JPG / PNG / WebP / GIF，每张最多 8 MB。保存原图与文件时间；文件时间不代表已验证的拍摄日期。</small>${field('备注（可选）','note',r.note,'text','maxlength="300" placeholder="如：已与原照片核对"')}
+    <details class="capture-method"${moving&&movement.draft?'':' open'}>
+      <summary>照片与${locked?'原始凭据':'识别'}<span class="meter-picked"></span></summary>
+      <p class="muted">拍清表号、累计数字和单位。支持 JPG、PNG、WebP、GIF，每张最多 8 MB。文件时间会随原图保存，请另行核对拍摄日期。</p>
+      <div class="meter-capture-grid">${['electric','gas'].map((key,i)=>`<div class="meter-capture-slot"><div class="meter-slot-title"><b class="meter-step">${i+1}</b> ${i?'气表 · m³':'电表 · kWh'}</div>${meterGuide(key)}<div class="capture-actions"><label class="field upload"><span class="upload-label"><span class="sr-only">上传${i?'气':'电'}表照片，</span>相册/文件</span><input type="file" name="${key}Photo" accept="image/jpeg,image/png,image/webp,image/gif" ></label><button type="button" class="button secondary" data-action="meter-camera" data-id="${key}" aria-label="现场拍照 · ${i?'气表':'电表'}">现场拍照</button></div><span class="upload-preview"></span>${photo(r[key+'Photo'],i?'已保存燃气照片':'已保存电表照片')}</div>`).join('')}</div>${locked?'':`<section class="meter-ocr" aria-label="AI抄表识别"><div class="meter-ocr-heading"><strong>AI识别两张表</strong>${badge('核对后才保存')}</div><p class="muted">${mode==='cloud'?'点击识别后，将本次选定的电表和气表照片副本发送给 Anthropic（Claude）提取读数。先快速识别，读不清时自动加强复核一次；按API用量计费。不会发送住户或费用；原图仅在点击保存后存入当前宿舍私有存储。':'AI识别仅云端登录后可用。当前照片仅在点击保存后存入本机浏览器，仍可手工输入和核对。'}</p><button type="button" class="button secondary" data-action="meter-ocr" disabled>AI识别两张表</button>${mode==='cloud'?'<details class="ocr-diagnostics"><summary>识别有问题？</summary><button type="button" class="text-button" data-action="meter-ocr-check">检查AI服务（不传照片）</button></details>':''}<p class="meter-ocr-status" role="status" aria-live="polite">${mode==='cloud'?'正在检查AI识别服务…':'AI识别仅云端登录后可用，仍可手工录入。'}</p><div class="meter-ocr-results"></div></section>`}
+    </details>
+    <div class="two-fields reading-inputs">${field('电表累计数（kWh）','electric',r.electric,'number','required min="0" max="1000000000" step="any" inputmode="decimal"'+(locked?' readonly':''))}${field('燃气累计数（m³）','gas',r.gas,'number','required min="0" max="1000000000" step="any" inputmode="decimal"'+(locked?' readonly':''))}</div>${field('备注（可选）','note',r.note,'text','maxlength="300" placeholder="如：已与原照片核对"')}
     ${locked?(r.override?'<input type="hidden" name="override" value="1"><p class="muted">历史实际抄表日与归属日不同，按已确认归属保留，不另估日期差额。</p>':''):r.id?check('override','实际抄表日不同于归属日时，我明确同意按归属日结算（不补估差额）。',r.override):''}${check('confirmed','我已人工核对电、气两项累计表数。',false)}<div class="form-actions"><button type="submit" class="button primary">${moving?'下一步：核对全员费用':r.id?'保存修改':'保存已核对表数'}</button>${r.id?'<button type="button" class="button secondary" data-action="cancel-edit">取消</button>':''}</div></form></section></div>`;
 }
 function rates(){
@@ -293,7 +467,7 @@ function rates(){
 function payments(){
   const b=bill();if(!b)return `<section class="panel">${empty('先确认本月结算','收款只能登记到已确认的月结，签字不能代替实际付款。','dashboard','去核对月结')}</section>`;
   const rows=b.result.rows.filter(r=>r.id!=='__owner'),paid=b.payments.reduce((n,p)=>n+p.cents,0),total=rows.reduce((n,r)=>n+r.total,0);
-  return `<div class="stats three"><div class="stat"><span>住户应交</span><strong>${euros(total)}</strong></div><div class="stat"><span>实际已收</span><strong>${euros(paid)}</strong></div><div class="stat"><span>尚待收款</span><strong class="accent">${euros(total-paid)}</strong></div></div><div class="content-grid"><section class="panel"><div class="panel-heading"><div><h2>住户收款进度</h2><p>${esc(month)} · 以实际到账为准</p></div><button class="button secondary small" data-action="print">打印签字单 ↗</button></div>${rows.map(r=>`<div class="payment-person"><div><strong>${esc(r.name)}</strong><p>已收 ${euros(paidFor(b,r.id))} / 应交 ${euros(r.total)}</p></div>${badge(paidFor(b,r.id)===r.total?'已结清':`待收 ${euros(r.total-paidFor(b,r.id))}`,paidFor(b,r.id)===r.total?'green':'amber')}</div>`).join('')}<div class="panel-heading border-top"><div><h2>逐笔收款记录</h2><p>仅登记实际收到的金额，支持部分付款</p></div></div>${b.payments.length?`<div class="table-scroll"><table><thead><tr><th>日期 / 住户</th><th>方式 / 备注</th><th>金额</th></tr></thead><tbody>${[...b.payments].reverse().map(p=>`<tr><td>${esc(p.date)}<small>${esc(rows.find(r=>r.id===p.personId)?.name)}</small></td><td>${esc(p.method)}<small>${esc(p.note)}</small></td><td>${euros(p.cents)}</td></tr>`).join('')}</tbody></table></div>`:empty('还没有收款记录','确认结算和签字都不会自动标记为付款。')}</section><section class="panel form-panel"><h2>登记实际收款</h2><form id="payment-form"><label class="field"><span>付款住户</span><select name="personId" required><option value="">请选择住户</option>${rows.filter(r=>r.total>paidFor(b,r.id)).map(r=>option(r.id,`${r.name} · 待收 ${euros(r.total-paidFor(b,r.id))}`,false)).join('')}</select></label>${field('本次实收（€）','value','','number','required min="0.01" step="0.01" inputmode="decimal"')}${field('实际收款日期','date',today(),'date',`required max="${today()}"`)}<label class="field"><span>收款方式</span><select name="method"><option>现金</option><option>银行转账</option><option>其他</option></select></label>${field('备注（可选）','note','','text','maxlength="300" placeholder="例如：第一笔部分付款"')}${note('此处只记录你已核实到账的款项，未连接银行接口。')}<div class="duplicate-alert" role="alert" hidden></div><label class="simple-checkbox"><input type="checkbox" name="received" required><span>我已核实这笔钱实际到账。</span></label><button type="submit" class="button primary">保存实际收款</button></form></section></div>`;
+  return `<div class="stats three"><div class="stat"><span>住户应交</span><strong>${euros(total)}</strong></div><div class="stat"><span>实际已收</span><strong>${euros(paid)}</strong></div><div class="stat"><span>尚待收款</span><strong class="accent">${euros(total-paid)}</strong></div></div><div class="content-grid"><section class="panel"><div class="panel-heading"><div><h2>住户收款进度</h2><p>${esc(month)} · 以实际到账为准</p></div><button class="button secondary small" data-action="print">打印签字单 ↗</button></div>${rows.map(r=>`<div class="payment-person"><div><strong>${esc(r.name)}</strong><p>已收 ${euros(paidFor(b,r.id))} / 应交 ${euros(r.total)}</p></div>${badge(paidFor(b,r.id)===r.total?'已结清':`待收 ${euros(r.total-paidFor(b,r.id))}`,paidFor(b,r.id)===r.total?'green':'amber')}</div>`).join('')}<div class="panel-heading border-top"><div><h2>逐笔收款记录</h2><p>仅登记实际收到的金额，支持部分付款</p></div></div>${b.payments.length?`<div class="table-scroll"><table><thead><tr><th>日期 / 住户</th><th>方式 / 备注</th><th>金额</th></tr></thead><tbody>${[...b.payments].reverse().map(p=>`<tr><td>${esc(p.date)}<small>${esc(rows.find(r=>r.id===p.personId)?.name)}</small></td><td>${esc(p.method)}<small>${esc(p.note)}</small></td><td>${euros(p.cents)}</td></tr>`).join('')}</tbody></table></div>`:empty('还没有收款记录','确认结算和签字都不会自动标记为付款。')}</section><section class="panel form-panel"><h2>登记实际收款</h2><form id="payment-form"><label class="field"><span>付款住户</span><select name="personId" required><option value="">请选择住户</option>${rows.filter(r=>r.total>paidFor(b,r.id)).map(r=>option(r.id,`${r.name} · 待收 ${euros(r.total-paidFor(b,r.id))}`,false)).join('')}</select></label>${field('本次实收（€）','value','','number','required min="0.01" step="0.01" inputmode="decimal"')}${field('实际收款日期','date',today(),'date',`required max="${today()}"`)}<label class="field"><span>收款方式</span><select name="method" required><option value="">请选择方式</option><option>现金</option><option>银行转账</option><option>其他</option></select></label>${field('备注（可选）','note','','text','maxlength="300" placeholder="例如：第一笔部分付款"')}${note('此处只记录你已核实到账的款项，未连接银行接口。')}<div class="duplicate-alert" role="alert" hidden></div><label class="simple-checkbox"><input type="checkbox" name="received" required><span>我已核实这笔钱实际到账。</span></label><button type="submit" class="button primary">保存实际收款</button></form></section></div>`;
 }
 function backup(){
   if(mode==='cloud')return '<details class="other-data panel"><summary>示例与本机数据（独立，不会自动上传）</summary><div><button class="text-button" data-action="open-demo">打开虚构示例</button><button class="text-button" data-action="open-local">打开本机数据</button></div></details><div class="backup-grid"><section class="panel backup-card"><h2>导出云端完整备份</h2><p>包含本宿舍的入住、费率、表数、确认快照、收款及原照片。</p><button class="button primary" data-action="export">导出完整备份 ↓</button><small>备份含个人资料和照片，请妥善保管，勿上传代码仓库。</small></section><section class="panel backup-card"><h2>云端保存范围</h2><p>记录保存在当前登录账号获准访问的宿舍。照片通过私有存储授权读取。</p><p>云端暂不支持整份替换恢复；现有本机资料不会自动上传。</p><button class="button secondary" data-action="cloud-refresh">刷新云端数据</button></section></div><section class="panel settings-panel"><h2>宿舍名称</h2><form id="home-form" class="inline-form">'+field('显示在月结单与签字单上','homeName',state.homeName,'text','required maxlength="80"')+'<button class="button secondary" type="submit">保存名称</button></form></section>'+note('云端保存失败或版本冲突时，请先刷新核对结果，不要重复登记收款。AI识别仅提供建议，仍须人工核对。');
@@ -380,17 +554,65 @@ function duplicateWarning(formId,v){
   if(!entries.length)return '';
   return `${person.name} 已有相似费用，请核对是否重复。\n${entries.slice(-3).map(f=>`${f.date||f.start} · ${f.label} · ${euros(f.cents)}${f.start?'/月':''} ${f.note||''}`).join('\n')}`;
 }
-function updateLedgerForm(form){
+function applyAccountFilter(){
+  const cards=[...app.querySelectorAll('.account-list .simple-person')],search=normalizedName(ledgerQuery);
+  if(!cards.length)return;
+  for(const card of cards){
+    const matches=ledgerScope==='all'||(ledgerScope==='active'?card.dataset.resident==='true':card.dataset.owing===String(ledgerScope==='owing'));
+    card.hidden=!matches||!normalizedName(card.querySelector('.simple-person-main strong').textContent).includes(search);
+  }
+  for(const button of app.querySelectorAll('.ledger-filter button'))button.setAttribute('aria-pressed',String(button.dataset.id===ledgerScope));
+  document.querySelector('#filter-empty').hidden=cards.some(card=>!card.hidden);
+}
+function updateLedgerForm(form,changed=''){
   const formId=form?.getAttribute?.('id');
   if(!feeForms.includes(formId)&&!paymentForms.includes(formId))return;
   const name=form.querySelector('input[name=name]');
-  if(name){name.disabled=Boolean(form.elements.personId.value);name.closest('label').hidden=name.disabled;}
+  if(name){name.disabled=form.elements.personId.value!=='__new__';name.closest('label').hidden=name.disabled;}
+  if(changed&&!['reviewed','received'].includes(changed)){
+    const check=form.elements.reviewed||form.elements.received;
+    if(check)check.checked=false;
+  }
+  const v=Object.fromEntries(new FormData(form));
+  if(formId==='account-payment-form'){
+    const due=Number(form.dataset.due),output=form.querySelector('.payment-preview');
+    let amount=0;
+    if(v.value&&/^\d+(\.\d{1,2})?$/.test(v.value)){
+      const [whole,fraction='']=v.value.split('.');
+      amount=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+    }
+    const invalid=amount>due||Boolean(v.value)&&!amount;
+    output.classList.toggle('over',invalid);
+    output.textContent=amount>due?`本次金额超过未收 ${euros(due)}，请核对`:invalid?'请输入大于零的金额，最多两位小数':amount?`本次收到 ${euros(amount)} · 收款后未收 ${euros(due-amount)}`:`当前未收 ${euros(due)}`;
+  }
   const slot=form.querySelector('.duplicate-alert');
-  if(slot){slot.textContent=duplicateWarning(formId,Object.fromEntries(new FormData(form)));slot.hidden=!slot.textContent;}
+  if(slot){slot.textContent=duplicateWarning(formId,v);slot.hidden=!slot.textContent;}
+}
+function editedForms(){
+  return [...app.querySelectorAll('form[data-changed]')];
+}
+function markDraft(el){
+  const form=el.form;
+  if(form?.dataset&&state&&form.getAttribute?.('id')!=='cloud-login-form')form.dataset.changed='yes';
+}
+function hasUnsavedInput(){
+  return Boolean(state&&(editedForms().length||movement&&movement.stage!=='form'));
+}
+function confirmLeave(){
+  return !hasUnsavedInput()||confirm('有尚未保存的内容，离开后需要重新填写。确定离开吗？');
+}
+app.addEventListener('keydown',event=>{
+  if(workerMode||event.key!=='Escape')return;
+  const menu=app.querySelector?.('.account-menu[open]');
+  if(menu){menu.open=false;menu.querySelector('summary').focus();}
+});
+function enteredEuros(value){
+  const [whole,fraction='']=String(value).split('.');
+  return /^\d+(\.\d{1,2})?$/.test(value)?euros(Number(whole)*100+Number(fraction.padEnd(2,'0'))):String(value)+' €';
 }
 function confirmNewEntry(formId,v){
   const warning=duplicateWarning(formId,v);
-  return !warning||confirm(warning+`\n\n这次要新增 ${v.label||v.method} · €${v.value}。确定是另一笔吗？\n如记不清，请点「取消」先查看账本。`);
+  return !warning||confirm(warning+`\n\n这次要新增 ${v.label||v.method} · ${enteredEuros(v.value)}。确定是另一笔吗？\n如记不清，请点「取消」先查看账本。`);
 }
 function correctionPreview(formId,v,ids){
   const payment=formId.startsWith('void-receipt-');
@@ -419,11 +641,10 @@ function selectAllocations(el){
 app.addEventListener('input',event=>{
   if(workerMode)return;
   if(event.target.name==='accountFilter'){
-    const search=normalizedName(event.target.value),people=[...app.querySelectorAll('.simple-person')];
-    for(const card of people)card.hidden=!normalizedName(card.querySelector('.simple-person-main strong').textContent).includes(search);
-    document.querySelector('#filter-empty').hidden=people.some(p=>!p.hidden);return;
+    ledgerQuery=event.target.value;applyAccountFilter();return;
   }
-  updateLedgerForm(event.target.form);
+  markDraft(event.target);
+  updateLedgerForm(event.target.form,event.target.name);
   const el=event.target,ui=readingOcr;if(!ui||!el.closest?.('#reading-form')||el.type==='file'||el.name==='confirmed')return;
   ui.session.edit(el.name);ui.form.elements.confirmed.checked=false;ui.message=ui.runPending?'内容已修改，本次识别结果将忽略；请等待请求结束后核对保存。':'输入已修改，请重新核对电、气两项后勾选确认。';updateMeterOcr(ui);
 });
@@ -442,6 +663,7 @@ app.addEventListener('submit',event=>{
   task(async operationEpoch=>{
     const saveCurrent=(next,photos=[])=>commit(next,photos,operationEpoch);
     const f=new FormData(form),v=Object.fromEntries(f);
+    if(editedForms().some(other=>other!==form)&&!confirm('另一个表单还有未保存的内容。继续会放弃另一份输入，确定只提交当前这笔吗？'))return;
     if(formId==='cloud-login-form'){await cloud.signIn(String(v.email).trim(),v.password);form.reset();await openCloud();return;}
     if(formId==='cloud-workspace-form'){await selectCloud(v.workspaceId);return;}
     if(!state)throw new Error('请先打开数据区。');
@@ -460,6 +682,7 @@ app.addEventListener('submit',event=>{
     }else if(feeForms.includes(formId)){
       const once=formId==='one-time-fee-form';
       if(!f.has('reviewed'))throw new Error(once?'请确认这笔费用已实际发生，员工需要偿还。':'请确认开始月份与整月计费。');
+      if(v.personId==='__new__')v.personId='';
       const added=once?addOneTimeFee(state,v):addRecurringFee(state,v);
       if(!confirmNewEntry(formId,v))return;
       const item=(once?added.oneTimeFees:added.recurringFees).at(-1);
@@ -473,7 +696,7 @@ app.addEventListener('submit',event=>{
       const paid=formId==='account-payment-form'?recordAccountPayment(state,v):groupNewReceipt(state,formId==='payment-form'?recordPayment(state,{billId:bill()?.id,...v}):recordLegacyPayment(state,{settlementId:legacySettlement()?.id,...v}));
       await saveCurrent(paid);
       const person=accountSummary(state).find(a=>a.id===v.personId);
-      showAccount(person.id,`${person.name} · 已登记实收 €${v.value} · 未收 ${euros(person.balanceCents)}`);return;
+      showAccount(person.id,`${person.name} · 已登记实收 ${enteredEuros(v.value)} · 未收 ${euros(person.balanceCents)}`);return;
     }else if(formId==='meter-profile-form'){
       const uploads=[];next.meterProfiles={};
       for(const k of METER_KINDS){const profile={...state.meterProfiles?.[k],number:v[k+'Number'].trim(),location:v[k+'Location'].trim(),hint:v[k+'Hint'].trim()};
@@ -486,7 +709,7 @@ app.addEventListener('submit',event=>{
       const sub=taskReview?.submission;if(!sub||mode!=='cloud'||!f.has('reviewed'))throw new Error('请先核对原照片与表数。');
       if(next.readings.some(r=>r.period===v.period))throw new Error('该日期已有已确认表数，请先核对原记录，不重复采用。');
       next.readings.push({id:id(),period:v.period,actual:sub.actualDate,electric:sub.electric,gas:sub.gas,confirmed:true,override:v.period!==sub.actualDate,note:sub.note||'',electricPhoto:sub.photos.electric,gasPhoto:sub.photos.gas});
-      const saved=await cloudWorkspace.adoptMeterTask(taskReview.id,next,revision,v.reviewNote||'');checkView(operationEpoch);state=saved.state;revision=saved.revision;cloudSavedAt=saved.savedAt;taskReview=null;render();notice('资料已核对保存；办理人员进出时可共用这次表数。');return;
+      const saved=await cloudWorkspace.adoptMeterTask(taskReview.id,next,revision,v.reviewNote||'');checkView(operationEpoch);state=saved.state;revision=saved.revision;cloudSavedAt=saved.savedAt;if(taskLinkMatches(taskReview.id))taskLink="";taskReview=null;render();notice('资料已核对保存；办理人员进出时可共用这次表数。');return;
     }else if(formId==='stay-form'){
       const old=state.stays.find(s=>s.id===v.id),pid=old?.personId||v.personId||id();
       const name=String(v.name).trim();
@@ -540,11 +763,64 @@ app.addEventListener('submit',event=>{
 app.addEventListener('click',event=>{
   if(workerMode)return;
   const button=event.target.closest('[data-action]');
+  const menu=app.querySelector?.('.account-menu[open]');
+  if(menu&&!event.target.closest('.account-menu'))menu.open=false;
   if(!button){
     const href=event.target.closest('a')?.getAttribute('href');
+    if(href?.startsWith('#/')&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+      if((href!==location.hash||href==='#/accounts'&&accountSelected)&&!confirmLeave()){
+        event.preventDefault();return;
+      }
+      if(href!==location.hash)approvedHash=href;
+    }
+    if(href&&menu)menu.open=false;
     if(href==='#main'){event.preventDefault();document.querySelector('#main')?.focus();}
-    if(href==='#/accounts'&&location.hash===href&&accountSelected){event.preventDefault();showAccount(null);}
-    if(event.target.closest('summary'))updateLedgerForm(event.target.closest('details')?.querySelector('form'));
+    if(href==='#/accounts'&&location.hash===href&&accountSelected&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();showAccount(null);}
+    if(event.target.closest('summary')){
+      const detail=event.target.closest('details');
+      if(detail?.classList.contains('entry-form')&&!detail.open){
+        for(const open of app.querySelectorAll('.entry-form[open]'))open.open=false;
+        updateLedgerForm(detail.querySelector('form'));
+        requestAnimationFrame(()=>{if(detail.open&&detail.getBoundingClientRect().bottom>window.innerHeight)detail.scrollIntoView({block:'start'});});
+      }
+    }
+    return;
+  }
+  const intent=button.dataset.action;
+  if(['open-account','collect','cloud-refresh','open-cloud','cloud-sign-out','switch-mode','prev','next','cancel-edit','edit-rate','edit-stay','start-move-in','start-move-out','cancel-movement'].includes(intent)&&!confirmLeave())return;
+  if((intent==='task-review'||intent==='task-review-back')&&(editedForms().length||readingHasEdits())&&!confirm('切换后将放弃未保存的表数、照片或复核说明。确定切换吗？'))return;
+  if(intent==='ledger-jump'){
+    const section=document.getElementById(button.dataset.id);
+    if(!section)return;
+    const archive=section.tagName==='DETAILS';
+    if(archive)section.open=true;
+    (archive?section.querySelector('summary'):section).focus({preventScroll:true});
+    section.scrollIntoView({block:'start'});return;
+  }
+  if(intent==='filter-accounts'||intent==='clear-accounts'){
+    ledgerScope=button.dataset.id||'all';
+    if(intent==='clear-accounts'){ledgerQuery='';document.querySelector('[name=accountFilter]').value='';}
+    applyAccountFilter();return;
+  }
+  if(intent==='fill-receipt'){
+    const form=button.form,amount=form.elements.value;
+    amount.value=amount.max;markDraft(amount);updateLedgerForm(form,'value');
+    form.elements.method.focus();return;
+  }
+  if(intent==='collect'){
+    if(busy)return;
+    showAccount(button.dataset.id);
+    const panel=document.querySelector('#receive-payment');
+    if(panel){panel.open=true;const form=panel.querySelector('form');updateLedgerForm(form);panel.scrollIntoView({block:'start'});form.elements.value.focus({preventScroll:true});}
+    return;
+  }
+  if(button.dataset.action==='manual-reading'){
+    const form=document.querySelector('#reading-form');
+    if(!form||readingOcr?.runPending)return;
+    const methods=form.querySelector('.capture-method');
+    methods.open=false;
+    form.elements.electric.focus({preventScroll:true});
+    form.querySelector('.reading-inputs').scrollIntoView({block:'center'});
     return;
   }
   if(button.dataset.action==='meter-ocr-check'){void checkMeterService();return;}
@@ -559,7 +835,13 @@ app.addEventListener('click',event=>{
     if(action==='start-move-in'||action==='start-move-out'){movement={kind:action==='start-move-in'?'in':'out',stage:'form',date:today(),stayId:key||''};taskReview=null;editing=null;location.hash='#/people';showMovementStep();}
     else if(action==='cancel-movement'){movement=null;showMovementStep();}
     else if(action==='movement-back'){
-      if((movement.photos?.length||readingHasEdits())&&!confirm('返回后需要重新填写表数、选择照片。确定返回修改人员和日期？'))return;
+      if(movement.stage==='review'&&!movementReadingForDate(state,movement.date)){
+        if(movement.photos?.length&&!confirm('返回后保留读数和备注，但需重新选择照片并核对。确定返回？'))return;
+        const {electric,gas,note}=movementReadingForDate(movement.preview.state,movement.date);
+        movement.draft={electric,gas,note};movement.stage='reading';delete movement.preview;delete movement.photos;
+        showMovementStep();return;
+      }
+      if((movement.draft||readingHasEdits())&&!confirm('返回后需要重新填写表数、选择照片。确定返回修改人员和日期？'))return;
       movement.stage='form';delete movement.preview;delete movement.photos;taskReview=null;editing=null;showMovementStep();
     }
     else if(action==='movement-use-reading'){
@@ -571,9 +853,25 @@ app.addEventListener('click',event=>{
     else if(action==='guide-enlarge'){const blob=await readPhoto(key);checkView(operationEpoch);if(!blob)throw new Error('示意图读取失败');const url=URL.createObjectURL(blob);urls.push(url);const dialog=document.createElement('dialog');dialog.className='guide-dialog';const image=document.createElement('img');image.src=url;image.alt='找表位置示意图';const close=document.createElement('button');close.textContent='关闭示意图';close.className='button secondary';close.onclick=()=>{dialog.close();dialog.remove();URL.revokeObjectURL(url);};dialog.append(image,close);dialog.addEventListener('close',()=>{dialog.remove();URL.revokeObjectURL(url);},{once:true});app.append(dialog);dialog.showModal();}
     else if(action==='print-account'){printAccount(key);}
     else if(action==='task-create'){
-      if(!CLOUD_CONFIG.meterTasksEnabled)throw new Error('拍表链接尚待确认开通。');const created=await cloudWorkspace.createMeterTask();checkView(operationEpoch);taskLink=location.origin+location.pathname+'#/task/'+created.task.id+'/'+created.token;render();notice('链接仅用于本次两张表；请只交给本次拍表人。');
-    }else if(action==='task-revoke'){await cloudWorkspace.revokeMeterTask(key);checkView(operationEpoch);taskLink='';render();notice('任务已撤销。');}
-    else if(action==='task-review'){taskReview=ownerTasks.find(t=>t.id===key);render();}
+      if(!CLOUD_CONFIG.meterTasksEnabled)throw new Error('拍表链接尚待确认开通。');
+      if((taskLink||ownerTasks.some(t=>t.status==='open'))&&!confirm('已有待拍表链接。另建后原链接仍有效，当前显示的链接会被替换。确定另建？'))return;
+      const created=await cloudWorkspace.createMeterTask();checkView(operationEpoch);
+      taskLink=location.origin+location.pathname+'#/task/'+created.task.id+'/'+created.token;
+      refreshTaskPanel();notice('链接已创建，请只交给本次拍表人。');
+    }else if(action==='task-copy'&&taskLink){
+      try{await navigator.clipboard.writeText(taskLink);}
+      catch{checkView(operationEpoch);document.querySelector('.task-share input')?.select();notice('请手动复制选中的链接。');return;}
+      checkView(operationEpoch);notice('已复制，请只发给本次拍表人。');
+    }else if(action==='task-refresh'){refreshTaskPanel();}
+    else if(action==='task-revoke'){
+      const task=ownerTasks.find(t=>t.id===key);if(!task)return;
+      if(!confirm(`确定撤销 ${task.date} 的拍表任务（尾号 ${key.slice(-6)}）？链接将失效。${task.status==='submitted'?'已提交的资料将不能采用。':''}`))return;
+      await cloudWorkspace.revokeMeterTask(key);checkView(operationEpoch);
+      if(taskLinkMatches(key))taskLink='';
+      refreshTaskPanel();notice('任务已撤销。');
+    }else if(action==='task-review'){
+      taskReview=ownerTasks.find(t=>t.id===key);showMovementStep();
+    }
     else if(action==='task-review-back'){taskReview=null;render();}
     else if(action==='open-cloud')await openCloud();
     else if(action==='open-demo')await openMode('demo');
@@ -607,7 +905,10 @@ app.addEventListener('change',event=>{
   if(workerMode)return;
   const el=event.target;
   if(['checkAll','paymentId'].includes(el.name)){selectAllocations(el);return;}
-  updateLedgerForm(el.form);
+  markDraft(el);
+  updateLedgerForm(el.form,el.name);
+  if(el.id==='month'&&!confirmLeave()){el.value=month;return;}
+  if(el.id==='legacy-settlement'&&!confirmLeave()){el.value=legacySettlement().id;return;}
   if(el.id==='month'){try{monthBounds(el.value);assertMonthOutsideLegacy(state,el.value);month=el.value;render();}catch(e){el.value=month;notice(e.message,true);}}
   if(el.id==='legacy-settlement'){legacySelectedId=el.value;render();}
   if(el.name==='personId'&&el.closest('#movement-form')){const person=residentPeople().find(([personId])=>personId===el.value);el.form.elements.name.value=person?.[1]||'';el.form.elements.name.readOnly=Boolean(person);}
@@ -618,7 +919,13 @@ app.addEventListener('change',event=>{
   }
   if(el.closest?.('#reading-form')&&el.type==='file'&&readingOcr){const kind=el.name.replace(/Photo$/,'');if(METER_KINDS.includes(kind)){readingOcr.session.select(kind,el.files[0]);readingOcr.form.elements.confirmed.checked=false;readingOcr.message=readingOcr.runPending?'照片已更换，本次识别结果将忽略。':'照片尚未识别。拍好两张后点击AI识别。';updateMeterOcr(readingOcr);}}
   if(el.type==='file'&&el.closest('.upload')){
-    const target=el.closest('.upload').querySelector('.upload-preview');
+    const slot=el.closest('.meter-capture-slot');
+    const target=(slot||el.closest('.upload')).querySelector('.upload-preview');
+    if(slot){
+      const files=METER_KINDS.filter(k=>el.form.elements[k+'Photo'].files.length).length;
+      el.form.querySelector('.meter-picked').textContent=files?'已选 '+files+' 张，随表数保存':'';
+      el.form.elements.confirmed.checked=false;
+    }
     if(!target)return;
     target.replaceChildren();
     const f=el.files[0];if(f&&['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)){const img=new Image();const url=URL.createObjectURL(f);urls.push(url);img.src=url;img.alt='待保存的原照片预览';target.append(img);}
@@ -630,6 +937,29 @@ function printBill(openDialog=true){
   if(!document.querySelector('#print-root').children.length)throw new Error('本月没有住户，只有管理方费用，无需住户签字单。');
   if(openDialog)window.print();
 }
-window.addEventListener('hashchange',()=>{const wantsWorker=location.hash.startsWith('#/task');if(wantsWorker!==workerMode||wantsWorker&&location.hash!=='#/task'){viewEpoch++;cloudWorkspace.leave();clearPrivateView();app.replaceChildren();location.reload();return;}if(workerMode)return;editing=null;if(location.hash!=='#/accounts')accountSelected=null;if(location.hash!=='#/people')movement=null;if(location.hash!=='#/readings'&&location.hash!=='#/people')taskReview=null;if(state)render();window.scrollTo({top:0,behavior:'instant'});});
+window.addEventListener('beforeunload',event=>{
+  if(workerMode||location.hash.startsWith('#/task')||!hasUnsavedInput())return;
+  event.preventDefault();event.returnValue=true;
+});
+window.addEventListener('hashchange',()=>{
+  const wantsWorker=location.hash.startsWith('#/task');
+  if(wantsWorker!==workerMode||wantsWorker&&location.hash!=='#/task'){
+    viewEpoch++;cloudWorkspace.leave();clearPrivateView();app.replaceChildren();location.reload();return;
+  }
+  if(workerMode)return;
+  const approved=approvedHash===location.hash||displayedHash===location.hash;
+  approvedHash=null;
+  // Browser back/forward and mobile swipe navigation bypass the link handler.
+  if(!approved&&!confirmLeave()){
+    window.history.pushState(null,'',displayedHash||location.pathname+location.search);
+    return;
+  }
+  editing=null;
+  if(location.hash!=='#/accounts'){accountSelected=null;ledgerScope='all';ledgerQuery='';}
+  if(location.hash!=='#/people')movement=null;
+  if(location.hash!=='#/readings'&&location.hash!=='#/people')taskReview=null;
+  if(state)render();
+  window.scrollTo({top:0,behavior:'instant'});
+});
 window.addEventListener('beforeprint',()=>{if(workerMode)return;if(state&&current()[0]==='accounts'&&accountSelected){printAccount(accountSelected,false);return;}if(state&&current()[0]==='history'&&legacySettlement())printLegacy(false);else if(state&&bill())printBill(false);else document.querySelector('#print-root').innerHTML='<p>请先打开已确认的月结或历史结算，再打印签字单。</p>';});
 (workerMode?startMeterTaskPage(app,CLOUD_CONFIG):(mode==='cloud'?openCloud():openMode(mode))).catch(e=>{app.innerHTML=`<div class="fatal"><h1>暂时无法打开宿舍数据</h1><p>${esc(e.message)}</p><p>请检查浏览器存储权限，重新载入页面。不要清除已有网站数据。</p><button id="reload" class="button primary">重新载入</button></div>`;document.querySelector('#reload').onclick=()=>location.reload();});

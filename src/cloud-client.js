@@ -1,5 +1,5 @@
-import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=074ee65911bb';
-import {validateMeterRecognition} from './engine.js?v=074ee65911bb';
+import {CLOUD_CONFIG, validateCloudConfig} from './cloud-config.js?v=6f4643f27c83';
+import {validateMeterRecognition} from './engine.js?v=6f4643f27c83';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
